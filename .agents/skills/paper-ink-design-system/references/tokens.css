@@ -1,0 +1,159 @@
+/* Paper & Ink Editorial Terminal Design Tokens
+ * Inspired by tally.bio's html[data-skin="paper"] + .dark architecture.
+ * Neutral colors use RGB triplets so Tailwind/rgba opacity modifiers compose cleanly.
+ */
+
+:root,
+html[data-skin="paper"] {
+  color-scheme: light;
+
+  /* Neutrals (RGB triplets) */
+  --paper: 255 255 255;     /* #ffffff - main canvas & inverse text */
+  --ink: 0 0 0;             /* #000000 - primary ink, active nav fill, primary rules */
+  --g700: 92 92 92;         /* #5c5c5c - lead copy, micro-labels */
+  --g500: 118 118 118;      /* #767676 - secondary metadata, axis ticks */
+  --g400: 138 138 138;      /* #8a8a8a - muted captions, timestamps */
+  --g200: 226 226 226;      /* #e2e2e2 - subtle dividers, badge ring */
+  --g100: 236 236 236;      /* #ececec - hover surface */
+  --g75: 244 244 244;       /* #f4f4f4 - recessed surface */
+  --g50: 248 248 248;       /* #f8f8f8 - subtle panel surface */
+
+  /* Tooltips */
+  --tip: #000000;
+  --tip-ink: #ffffff;
+  --tip-border: transparent;
+
+  /* Oceanic Water Scale */
+  --water-0: #7fb4d6;
+  --water-1: #3f9bd6;
+  --water-2: #1a7db8;
+  --water-3: #056094;
+  --water-4: #00446f;
+  --water-deep: #2488c4;
+  --water-pale: #dce7ea;
+
+  /* Polarity (Blue = Up/Highlight, Vermilion = Down/Contrast) */
+  --pol-up: #1a7db8;
+  --pol-up-on: #ffffff;
+  --pol-down: #d02d27;
+  --pol-down-on: #ffffff;
+  --pol-flat: #767676;
+
+  /* Categorical Stain Palette (6px left bar + 10% tint wash) */
+  --stain-vermilion: #d02d27;
+  --stain-rose: #e96b94;
+  --stain-violet: #5e3cad;
+  --stain-ochre: #c2840b;
+  --stain-teal: #05a49e;
+  --stain-azure: #047ad1;
+  --stain-mulberry: #92015d;
+  --stain-green: #077826;
+}
+
+html.dark,
+html[data-skin="paper"].dark {
+  color-scheme: dark;
+
+  /* Neutrals (RGB triplets) */
+  --paper: 10 10 10;        /* #0a0a0a */
+  --ink: 240 241 239;       /* #f0f1ef */
+  --g700: 173 176 175;      /* #adb0af */
+  --g500: 133 136 135;      /* #858887 */
+  --g400: 108 111 110;      /* #6c6f6e */
+  --g200: 42 44 45;         /* #2a2c2d */
+  --g100: 28 30 31;         /* #1c1e1f */
+  --g75: 23 25 26;          /* #17191a */
+  --g50: 18 19 20;          /* #121314 */
+
+  /* Tooltips */
+  --tip: #1d1f20;
+  --tip-ink: #f0f1ef;
+  --tip-border: rgba(255, 255, 255, 0.16);
+
+  /* Oceanic Water Scale */
+  --water-0: #1f5a85;
+  --water-1: #2a76ab;
+  --water-2: #3590cc;
+  --water-3: #56aeea;
+  --water-4: #95cff5;
+  --water-deep: #1f6da3;
+  --water-pale: #061c2e;
+
+  /* Polarity */
+  --pol-up: #3590cc;
+  --pol-up-on: #0a0a0a;
+  --pol-down: #e02205;
+  --pol-down-on: #ffffff;
+  --pol-flat: #858887;
+
+  /* Categorical Stain Palette */
+  --stain-vermilion: #e02205;
+  --stain-rose: #f47795;
+  --stain-violet: #815eda;
+  --stain-ochre: #c78a0e;
+  --stain-teal: #12b7af;
+  --stain-azure: #1b93e7;
+  --stain-mulberry: #c3418b;
+  --stain-green: #438d4f;
+}
+
+/* Base Surface & Zero-Radius Discipline */
+body {
+  background-color: rgb(var(--paper));
+  color: rgb(var(--ink));
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Signature Water Strip Background Fallback */
+.water-strip {
+  height: 14px;
+  border: 1px solid rgb(var(--ink));
+  background: linear-gradient(150deg, var(--water-pale), var(--water-deep));
+}
+
+/* Categorical Stain Row */
+.stain-bar {
+  border-left: 6px solid var(--stain-color, var(--water-2));
+  background-color: color-mix(in oklab, var(--stain-color, var(--water-2)) 10%, rgb(var(--paper)));
+}
+
+/* Left-to-Right Ink Sweep on Hover */
+.fill-sweep {
+  background-image: linear-gradient(to right, rgb(var(--ink)), rgb(var(--ink)));
+  background-size: 0% 100%;
+  background-repeat: no-repeat;
+  background-position: left center;
+  transition: background-size 0.3s ease-out, color 0.2s ease-out;
+}
+.fill-sweep:hover,
+.fill-sweep:focus-visible {
+  background-size: 100% 100%;
+  color: rgb(var(--paper));
+}
+
+/* View Transition Theme Crossfade */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: ease;
+}
+
+/* Subtle Pulse & Dot Entrance */
+@keyframes tally-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.28; }
+}
+@keyframes tally-dot {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
