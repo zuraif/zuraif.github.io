@@ -39,6 +39,9 @@ html[data-skin="paper"] {
   --pol-up-on: #ffffff;
   --pol-down: #d02d27;
   --pol-down-on: #ffffff;
+  --hud-ok: #047857;
+  --hud-warn: #b45309;
+  --hud-tx: #0284c7;
 
   /* Categorical Stain Palette */
   --stain-vermilion: #d02d27;
@@ -80,6 +83,9 @@ html[data-skin="paper"].dark {
   --pol-up-on: #0a0a0a;
   --pol-down: #e02205;
   --pol-down-on: #ffffff;
+  --hud-ok: #34d399;
+  --hud-warn: #fbbf24;
+  --hud-tx: #38bdf8;
 
   --stain-vermilion: #e02205;
   --stain-violet: #815eda;

@@ -8,11 +8,10 @@ import {
   type ProjectDomain,
   type StackToken,
 } from '../data/portfolio';
-import { AnimatedMetric } from './AnimatedMetric';
 import { CardSpark } from './CardSpark';
 import type { TabId } from './DashboardHeader';
 import { ProfilePanel } from './ProfilePanel';
-import { WaterStrip } from './WaterStrip';
+import { TelemetryHero } from './TelemetryHero';
 
 const DOMAIN_FILTERS: ProjectDomain[] = [
   'ALL',
@@ -45,46 +44,8 @@ export function OverviewTab({
 
       {/* Right Dashboard Main Column */}
       <div className="min-w-0 space-y-8">
-        {/* Crisp 2px Accent Hairline */}
-        <WaterStrip />
-
-        {/* Animated 4-Stat Benchmark Bar (Visual anchor breaking up text) */}
-        <section
-          aria-label="Key benchmarks"
-          className="grid grid-cols-2 sm:grid-cols-4 border border-ink divide-y sm:divide-y-0 sm:divide-x divide-[rgb(var(--g200))] bg-[rgb(var(--g50))] tally-reveal"
-        >
-          <div className="p-3.5 sm:p-4">
-            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
-              <AnimatedMetric target={9} decimals={2} suffix="" />
-              <span className="text-[14px] text-[rgb(var(--g500))] font-normal"> / 10</span>
-            </div>
-            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">VTU ECE GPA</div>
-          </div>
-
-          <div className="p-3.5 sm:p-4">
-            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
-              <AnimatedMetric target={94.6} decimals={1} suffix="%" />
-            </div>
-            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">ECG ML ACCURACY</div>
-          </div>
-
-          <div className="p-3.5 sm:p-4">
-            <div
-              className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none"
-              style={{ color: 'var(--water-2)' }}
-            >
-              <AnimatedMetric target={80} prefix="Top " />
-            </div>
-            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">DRDO LRDE</div>
-          </div>
-
-          <div className="p-3.5 sm:p-4">
-            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
-              <AnimatedMetric target={433} suffix=" MHz" />
-            </div>
-            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">LORA MESH RF</div>
-          </div>
-        </section>
+        {/* Interactive Engineering Telemetry Hero (Observer + 433 MHz LoRa Mesh) */}
+        <TelemetryHero />
 
         {/* Pinned Engineering Systems (2x2 with animated CardSpark traces) */}
         <section className="tally-reveal" style={{ animationDelay: '80ms' }}>

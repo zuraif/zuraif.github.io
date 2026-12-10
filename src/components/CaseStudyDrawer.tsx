@@ -3,7 +3,6 @@ import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
 import { CardSpark } from './CardSpark';
 import { MarkdownBlock, renderInline } from './MarkdownBlock';
-import { WaterStrip } from './WaterStrip';
 
 interface CaseStudyDrawerProps {
   project: LoadedProject | null;
@@ -119,7 +118,7 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
           )}
         </div>
 
-        <WaterStrip className="mt-6" />
+        <div className="mt-6 border-t border-ink" />
 
         {/* 4-Stat KPI Strip */}
         {project.kpis.length > 0 && (
