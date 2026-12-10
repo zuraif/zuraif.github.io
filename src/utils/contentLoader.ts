@@ -12,11 +12,19 @@ export interface ProjectMedia {
   caption?: string;
 }
 
+export interface ArchitectureCard {
+  icon: 'protocol' | 'pcb' | 'enclosure';
+  title: string;
+  summary: string;
+  specs: { label: string; value: string }[];
+}
+
 export interface LoadedProject extends ProjectEntry {
   order: number;
   repoUrl?: string;
   liveUrl?: string;
   media: ProjectMedia[];
+  architectureCards: ArchitectureCard[];
   bodyMarkdown: string;
   images: ProjectImage[];
 }
@@ -219,6 +227,32 @@ export function loadProjectsFromContent(): LoadedProject[] {
         };
       });
 
+    const rawCards = Array.isArray(meta.architectureCards)
+      ? (meta.architectureCards as Record<string, string>[])
+      : [];
+    const architectureCards: ArchitectureCard[] = rawCards
+      .filter((c) => c && c.title)
+      .map((c) => {
+        const iconVal = (c.icon || '').toLowerCase();
+        const icon: ArchitectureCard['icon'] =
+          iconVal === 'pcb' ? 'pcb' : iconVal === 'enclosure' ? 'enclosure' : 'protocol';
+        const specs = [c.spec1, c.spec2, c.spec3]
+          .filter(Boolean)
+          .map((row) => {
+            const [label, ...rest] = row.split('|');
+            return {
+              label: (label || '').trim(),
+              value: rest.join('|').trim(),
+            };
+          });
+        return {
+          icon,
+          title: c.title,
+          summary: c.summary || '',
+          specs,
+        };
+      });
+
     loaded.push({
       slug,
       order: typeof meta.order === 'number' ? meta.order : 99,
@@ -245,6 +279,7 @@ export function loadProjectsFromContent(): LoadedProject[] {
         ? (meta.decisions as CaseStudyDecision[])
         : [],
       media,
+      architectureCards,
       bodyMarkdown: body,
       images,
     });
