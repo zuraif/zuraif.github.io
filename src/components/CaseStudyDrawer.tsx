@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
+import { CardSpark } from './CardSpark';
 import { MarkdownBlock } from './MarkdownBlock';
 import { WaterStrip } from './WaterStrip';
 
@@ -32,14 +33,14 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={project.title}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[760px] h-full overflow-y-auto bg-[rgb(var(--paper))] text-[rgb(var(--ink))] border-l border-ink p-5 sm:p-8 tally-reveal"
+        className="w-full max-w-[760px] h-full overflow-y-auto bg-[rgb(var(--paper))] text-[rgb(var(--ink))] border-l border-ink p-5 sm:p-8 drawer-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
@@ -104,7 +105,11 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
           )}
         </div>
 
-        <WaterStrip height={12} className="mt-6" />
+        <WaterStrip height={14} className="mt-6" />
+
+        <div className="mt-4">
+          <CardSpark slug={project.slug} />
+        </div>
 
         {/* 4-Stat KPI Strip */}
         {project.kpis.length > 0 && (

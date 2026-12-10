@@ -24,11 +24,13 @@ function lerp(a: number, b: number, t: number) {
 }
 
 /**
- * Signature 1px-bordered oceanic ink-wash <canvas> strip modeled on tally.bio.
- * Subtle horizontal gradient drift respecting Light/Dark polarity and reduced motion.
+ * Interactive oceanic ink-wash <canvas> strip modeled on tally.bio.
+ * Renders a smooth horizontal gradient drift with a subtle carrier wave
+ * that responds gently to cursor movement and Light/Dark polarity.
  */
-export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
+export function WaterStrip({ height = 16, className = '' }: WaterStripProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pointerRef = useRef(0.5);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,10 +66,10 @@ export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
       const h = canvas.height;
       if (w <= 0 || h <= 0) return;
 
-      const step = Math.max(2, Math.floor(w / 220));
+      const step = Math.max(2, Math.floor(w / 240));
       for (let x = 0; x < w; x += step) {
         const nx = x / w;
-        const drift = Math.sin(nx * 5.5 + tOffset) * 0.08;
+        const drift = Math.sin(nx * 5.5 + tOffset) * 0.09;
         const t = Math.max(0, Math.min(1, nx * 0.84 + 0.08 + drift));
         const r = Math.round(
           t < 0.5
@@ -87,6 +89,21 @@ export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(x, 0, step + 1, h);
       }
+
+      // Subtle fluid hairline carrier wave
+      const focus = pointerRef.current;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 3) {
+        const nx = x / w;
+        const env = Math.exp(-Math.abs(nx - focus) * 7);
+        const amp = h * (0.16 + env * 0.18);
+        const y = h * 0.5 + Math.sin(nx * 18 - tOffset * 2.1) * amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = Math.max(1, h * 0.055);
+      ctx.stroke();
     };
 
     resize();
@@ -97,13 +114,21 @@ export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
       drawFrame(phase);
     };
 
+    const onPointer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0) {
+        pointerRef.current = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      }
+    };
+
     window.addEventListener('resize', resize);
     window.addEventListener('themechange', onThemeChange);
+    canvas.addEventListener('pointermove', onPointer);
 
     if (!reduceMotion) {
       const loop = (now: number) => {
-        if (now - lastDraw >= 45) {
-          phase += 0.028;
+        if (now - lastDraw >= 36) {
+          phase += 0.038;
           drawFrame(phase);
           lastDraw = now;
         }
@@ -116,6 +141,7 @@ export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('themechange', onThemeChange);
+      canvas.removeEventListener('pointermove', onPointer);
     };
   }, [height]);
 
@@ -125,7 +151,7 @@ export function WaterStrip({ height = 12, className = '' }: WaterStripProps) {
       style={{ height: `${height}px` }}
       aria-hidden="true"
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      <canvas ref={canvasRef} className="block w-full h-full cursor-crosshair" />
     </div>
   );
 }

@@ -31,6 +31,19 @@ html[data-skin="paper"] {
   --water-4: #00446f;
   --water-deep: #2488c4;
   --water-pale: #dce7ea;
+
+  /* Polarity */
+  --pol-up: #1a7db8;
+  --pol-up-on: #ffffff;
+  --pol-down: #d02d27;
+  --pol-down-on: #ffffff;
+
+  /* Categorical Stain Palette */
+  --stain-vermilion: #d02d27;
+  --stain-violet: #5e3cad;
+  --stain-ochre: #c2840b;
+  --stain-teal: #05a49e;
+  --stain-azure: #047ad1;
 }
 
 html.dark,
@@ -58,6 +71,17 @@ html[data-skin="paper"].dark {
   --water-4: #95cff5;
   --water-deep: #1f6da3;
   --water-pale: #061c2e;
+
+  --pol-up: #3590cc;
+  --pol-up-on: #0a0a0a;
+  --pol-down: #e02205;
+  --pol-down-on: #ffffff;
+
+  --stain-vermilion: #e02205;
+  --stain-violet: #815eda;
+  --stain-ochre: #c78a0e;
+  --stain-teal: #12b7af;
+  --stain-azure: #1b93e7;
 }
 
 * {
@@ -112,7 +136,7 @@ body {
   background-size: 0% 100%;
   background-repeat: no-repeat;
   background-position: left center;
-  transition: background-size 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s ease-out;
+  transition: background-size 0.28s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease-out;
 }
 .fill-sweep:hover,
 .fill-sweep:focus-visible {
@@ -120,11 +144,11 @@ body {
   color: rgb(var(--paper));
 }
 
-/* Restrained Editorial Entrance */
+/* Staggered Editorial Entrance */
 @keyframes tally-reveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -133,7 +157,78 @@ body {
 }
 
 .tally-reveal {
-  animation: tally-reveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tally-reveal 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Slide-Over Case Study Drawer */
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.drawer-in {
+  animation: drawer-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+/* Hairline Vector Draw & Signal Flow */
+@keyframes draw-trace {
+  from {
+    stroke-dashoffset: 320;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes signal-flow {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes node-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.45;
+  }
+}
+
+.trace-draw {
+  stroke-dasharray: 320;
+  animation: draw-trace 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.group:hover .trace-flow {
+  stroke-dasharray: 8 5;
+  animation: signal-flow 1.8s linear infinite;
+}
+
+.node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-pulse 2.6s ease-in-out infinite;
 }
 
 /* View Transition Theme Crossfade */

@@ -8,6 +8,8 @@ import {
   type ProjectDomain,
   type StackToken,
 } from '../data/portfolio';
+import { AnimatedMetric } from './AnimatedMetric';
+import { CardSpark } from './CardSpark';
 import type { TabId } from './DashboardHeader';
 import { ProfilePanel } from './ProfilePanel';
 import { WaterStrip } from './WaterStrip';
@@ -17,6 +19,14 @@ const DOMAIN_FILTERS: ProjectDomain[] = [
   'CONTROL & ML',
   'EMBEDDED & RF',
   'ROBOTICS',
+];
+
+const STAIN_ACCENTS = [
+  'var(--stain-azure)',
+  'var(--stain-teal)',
+  'var(--stain-violet)',
+  'var(--stain-ochre)',
+  'var(--stain-vermilion)',
 ];
 
 export function OverviewTab({
@@ -30,16 +40,54 @@ export function OverviewTab({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-[232px_1fr] lg:grid-cols-[264px_1fr] xl:grid-cols-[280px_1fr] gap-7 lg:gap-10 items-start">
-      {/* Left GitHub-Style Profile Column (coherent from md+ upward) */}
+      {/* Left GitHub-Style Profile Column */}
       <ProfilePanel onViewStack={() => onSelectTab('stack')} />
 
       {/* Right Dashboard Main Column */}
       <div className="min-w-0 space-y-8">
-        {/* Signature 12px Oceanic Strip */}
-        <WaterStrip height={12} />
+        {/* Interactive Oceanic Signal Strip */}
+        <WaterStrip height={16} />
 
-        {/* Pinned Engineering Systems (2x2 on sm+/lg+) */}
-        <section className="tally-reveal">
+        {/* Animated 4-Stat Benchmark Bar (Visual anchor breaking up text) */}
+        <section
+          aria-label="Key benchmarks"
+          className="grid grid-cols-2 sm:grid-cols-4 border border-ink divide-y sm:divide-y-0 sm:divide-x divide-[rgb(var(--g200))] bg-[rgb(var(--g50))] tally-reveal"
+        >
+          <div className="p-3.5 sm:p-4">
+            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
+              <AnimatedMetric target={9} decimals={2} suffix="" />
+              <span className="text-[14px] text-[rgb(var(--g500))] font-normal"> / 10</span>
+            </div>
+            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">VTU ECE GPA</div>
+          </div>
+
+          <div className="p-3.5 sm:p-4">
+            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
+              <AnimatedMetric target={94.6} decimals={1} suffix="%" />
+            </div>
+            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">ECG ML ACCURACY</div>
+          </div>
+
+          <div className="p-3.5 sm:p-4">
+            <div
+              className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none"
+              style={{ color: 'var(--water-2)' }}
+            >
+              <AnimatedMetric target={80} prefix="Top " />
+            </div>
+            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">DRDO LRDE</div>
+          </div>
+
+          <div className="p-3.5 sm:p-4">
+            <div className="text-[24px] lg:text-[28px] font-semibold tracking-[-0.03em] leading-none">
+              <AnimatedMetric target={433} suffix=" MHz" />
+            </div>
+            <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">LORA MESH RF</div>
+          </div>
+        </section>
+
+        {/* Pinned Engineering Systems (2x2 with animated CardSpark traces) */}
+        <section className="tally-reveal" style={{ animationDelay: '80ms' }}>
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
               Pinned Systems
@@ -59,7 +107,7 @@ export function OverviewTab({
                 key={project.slug}
                 type="button"
                 onClick={() => onOpenProject(project.slug)}
-                style={{ animationDelay: `${idx * 45}ms` }}
+                style={{ animationDelay: `${idx * 65}ms` }}
                 className="border border-g200 hover:border-ink bg-[rgb(var(--paper))] p-4 text-left transition-colors cursor-pointer group flex flex-col justify-between tally-reveal"
               >
                 <div>
@@ -74,22 +122,26 @@ export function OverviewTab({
                     {project.shortTitle}
                   </h3>
 
-                  {project.images.length > 0 && (
-                    <div className="mt-3 border border-g200 h-28 overflow-hidden bg-[rgb(var(--g50))]">
-                      <img
-                        src={project.images[0].src}
-                        alt={project.images[0].caption}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
-                      />
-                    </div>
-                  )}
+                  <div className="mt-3">
+                    {project.images.length > 0 ? (
+                      <div className="border border-g200 h-24 overflow-hidden bg-[rgb(var(--g50))]">
+                        <img
+                          src={project.images[0].src}
+                          alt={project.images[0].caption}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      </div>
+                    ) : (
+                      <CardSpark slug={project.slug} />
+                    )}
+                  </div>
 
-                  <p className="mt-1.5 text-[13px] leading-[1.45] text-[rgb(var(--g700))]">
+                  <p className="mt-2.5 text-[13px] leading-[1.4] text-[rgb(var(--g700))]">
                     {project.headlineMetric}
                   </p>
                 </div>
 
-                <div className="mt-4 pt-2.5 border-t border-g200 flex items-center justify-between gap-2">
+                <div className="mt-3.5 pt-2.5 border-t border-g200 flex items-center justify-between gap-2">
                   <span className="text-[11px] text-[rgb(var(--g500))] truncate">
                     {project.tags.slice(0, 2).join(' · ')}
                   </span>
@@ -105,50 +157,87 @@ export function OverviewTab({
           </div>
         </section>
 
-        {/* Experience & National Recognition */}
-        <section className="tally-reveal">
+        {/* Visual Engineering Domain Strip (OKLab stains, concise, scannable) */}
+        <section className="tally-reveal" style={{ animationDelay: '150ms' }}>
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
-              Experience &amp; National Recognition
+              Core Disciplines
             </h2>
             <button
               type="button"
               onClick={() => onSelectTab('stack')}
               className="text-[12px] font-medium text-[rgb(var(--g700))] hover:text-[rgb(var(--ink))] cursor-pointer"
             >
-              Stack &amp; coursework →
+              27 tools &amp; coursework →
             </button>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            {STACK_ROWS.map((row, idx) => {
+              const color = STAIN_ACCENTS[idx % STAIN_ACCENTS.length];
+              return (
+                <button
+                  key={row.domain}
+                  type="button"
+                  onClick={() => onSelectTab('stack')}
+                  style={{
+                    borderTop: `3px solid ${color}`,
+                    backgroundColor: `color-mix(in oklab, ${color} 8%, rgb(var(--paper)))`,
+                  }}
+                  className="p-3 border border-g200 hover:border-ink text-left cursor-pointer transition-colors group"
+                >
+                  <div className="text-[12px] font-semibold text-[rgb(var(--ink))] group-hover:underline leading-tight">
+                    {row.domain}
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[rgb(var(--g500))] truncate">
+                    {row.tokens
+                      .slice(0, 2)
+                      .map((t) => t.abbr)
+                      .join(' · ')}{' '}
+                    +{row.tokens.length - 2}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Experience & National Recognition (Concise highlights — zero wall of text) */}
+        <section className="tally-reveal" style={{ animationDelay: '210ms' }}>
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] mb-3">
+            Experience &amp; National Recognition
+          </h2>
 
           <div className="border-t border-ink divide-y divide-[rgb(var(--g200))]">
             {EXPERIENCES.map((exp) => (
               <div
                 key={exp.id}
-                className="py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-[15px] font-semibold text-[rgb(var(--ink))]">
+                    <span className="text-[14px] font-semibold text-[rgb(var(--ink))]">
                       {exp.role}
                     </span>
                     <span className="text-[13px] text-[rgb(var(--g500))]">
-                      {exp.organization}
+                      · {exp.organization}
                     </span>
                   </div>
-                  <ul className="mt-2 space-y-1 text-[13px] leading-[1.45] text-[rgb(var(--g700))] list-disc pl-4">
-                    {exp.bullets.map((b) => (
-                      <li key={b}>{b}</li>
-                    ))}
-                  </ul>
-                  {exp.linkedSlug && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenProject(exp.linkedSlug!)}
-                      className="mt-2 text-[12px] font-medium text-[rgb(var(--ink))] hover:underline cursor-pointer"
-                    >
-                      Inspect reactor case study →
-                    </button>
-                  )}
+                  <p className="mt-1 text-[13px] text-[rgb(var(--g700))]">
+                    {exp.highlight}
+                    {exp.linkedSlug && (
+                      <>
+                        {' · '}
+                        <button
+                          type="button"
+                          onClick={() => onOpenProject(exp.linkedSlug!)}
+                          className="font-medium text-[rgb(var(--ink))] hover:underline cursor-pointer"
+                        >
+                          Case study →
+                        </button>
+                      </>
+                    )}
+                  </p>
                 </div>
 
                 <div className="sm:text-right shrink-0">
@@ -263,7 +352,7 @@ export function ProjectsTab({
           {filtered.map((p) => (
             <div
               key={p.slug}
-              className="py-5 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-start md:items-center"
+              className="py-5 grid grid-cols-1 lg:grid-cols-[1fr_200px_auto] gap-4 items-start lg:items-center group"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -284,8 +373,8 @@ export function ProjectsTab({
                   )}
                 </div>
 
-                <p className="mt-1.5 text-[13px] leading-[1.5] text-[rgb(var(--g700))] max-w-[760px]">
-                  {p.summary}
+                <p className="mt-1.5 text-[13px] leading-[1.5] text-[rgb(var(--g700))] max-w-[720px]">
+                  {p.headlineMetric}
                 </p>
 
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -300,10 +389,12 @@ export function ProjectsTab({
                 </div>
               </div>
 
+              <CardSpark slug={p.slug} />
+
               <button
                 type="button"
                 onClick={() => onOpenProject(p.slug)}
-                className="h-9 px-3.5 border border-ink fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start md:justify-self-end"
+                className="h-9 px-3.5 border border-ink fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start lg:justify-self-end"
               >
                 Inspect Case Study →
               </button>
@@ -335,51 +426,58 @@ export function StackTab({
 
       {/* 5 Technical Domains */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {STACK_ROWS.map((row) => (
-          <div key={row.domain} className="border border-g200 p-4 bg-[rgb(var(--paper))]">
-            <div className="flex items-center justify-between pb-2.5 border-b border-g200">
-              <h2 className="text-[15px] font-semibold">{row.domain}</h2>
-              <span className="micro-label text-[rgb(var(--g500))]">
-                {row.tokens.length} TOOLS
-              </span>
-            </div>
+        {STACK_ROWS.map((row, idx) => {
+          const color = STAIN_ACCENTS[idx % STAIN_ACCENTS.length];
+          return (
+            <div
+              key={row.domain}
+              style={{ borderTop: `3px solid ${color}` }}
+              className="border border-g200 p-4 bg-[rgb(var(--paper))]"
+            >
+              <div className="flex items-center justify-between pb-2.5 border-b border-g200">
+                <h2 className="text-[15px] font-semibold">{row.domain}</h2>
+                <span className="micro-label text-[rgb(var(--g500))]">
+                  {row.tokens.length} TOOLS
+                </span>
+              </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {row.tokens.map((token) => {
-                const isHovered = hovered?.id === token.id;
-                return (
-                  <div key={token.id} className="relative">
-                    <button
-                      type="button"
-                      onMouseEnter={() => setHovered(token)}
-                      onMouseLeave={() => setHovered(null)}
-                      onFocus={() => setHovered(token)}
-                      onBlur={() => setHovered(null)}
-                      onClick={() => onFilterByToken(token)}
-                      className="px-2.5 py-1.5 border border-g200 hover:border-ink bg-[rgb(var(--g50))] hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] text-[12px] font-medium cursor-pointer transition-colors"
-                    >
-                      {token.label}
-                    </button>
-
-                    {isHovered && (
-                      <div
-                        role="tooltip"
-                        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-30 px-2 py-1 text-[11px] font-medium whitespace-nowrap"
-                        style={{
-                          backgroundColor: 'var(--tip)',
-                          color: 'var(--tip-ink)',
-                          border: '1px solid var(--tip-border)',
-                        }}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {row.tokens.map((token) => {
+                  const isHovered = hovered?.id === token.id;
+                  return (
+                    <div key={token.id} className="relative">
+                      <button
+                        type="button"
+                        onMouseEnter={() => setHovered(token)}
+                        onMouseLeave={() => setHovered(null)}
+                        onFocus={() => setHovered(token)}
+                        onBlur={() => setHovered(null)}
+                        onClick={() => onFilterByToken(token)}
+                        className="px-2.5 py-1.5 border border-g200 hover:border-ink bg-[rgb(var(--g50))] hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] text-[12px] font-medium cursor-pointer transition-colors"
                       >
-                        View {token.projectSlugs.length} build{token.projectSlugs.length === 1 ? '' : 's'} →
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                        {token.label}
+                      </button>
+
+                      {isHovered && (
+                        <div
+                          role="tooltip"
+                          className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-30 px-2 py-1 text-[11px] font-medium whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--tip)',
+                            color: 'var(--tip-ink)',
+                            border: '1px solid var(--tip-border)',
+                          }}
+                        >
+                          View {token.projectSlugs.length} build{token.projectSlugs.length === 1 ? '' : 's'} →
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       {/* Education & Coursework */}
