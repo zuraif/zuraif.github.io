@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, ZoomIn } from 'lucide-react';
+import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
 import { MarkdownBlock } from './MarkdownBlock';
 import { WaterStrip } from './WaterStrip';
@@ -75,6 +75,33 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
               </span>
             ))}
           </div>
+
+          {(project.repoUrl || project.liveUrl) && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {project.repoUrl && (
+                <a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium"
+                >
+                  <span>Source Repository</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+              {project.liveUrl && (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-g200 hover:border-ink fill-sweep text-[12px] font-medium"
+                >
+                  <span>Interactive Digital Twin</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         <WaterStrip height={12} className="mt-6" />

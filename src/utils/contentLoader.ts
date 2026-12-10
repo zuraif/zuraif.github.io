@@ -8,6 +8,8 @@ export interface ProjectImage {
 
 export interface LoadedProject extends ProjectEntry {
   order: number;
+  repoUrl?: string;
+  liveUrl?: string;
   bodyMarkdown: string;
   images: ProjectImage[];
 }
@@ -195,6 +197,8 @@ export function loadProjectsFromContent(): LoadedProject[] {
     loaded.push({
       slug,
       order: typeof meta.order === 'number' ? meta.order : 99,
+      repoUrl: meta.repoUrl ? String(meta.repoUrl) : undefined,
+      liveUrl: meta.liveUrl ? String(meta.liveUrl) : undefined,
       title: String(meta.title ?? slug),
       shortTitle: String(meta.shortTitle ?? meta.title ?? slug),
       dateLabel: String(meta.dateLabel ?? ''),

@@ -95,7 +95,7 @@ async function syncSource(entry) {
     }
   }
 
-  if (markdownDownloadUrl) {
+  if (entry.syncMarkdown !== false && markdownDownloadUrl) {
     const remoteMd = (await fetchText(markdownDownloadUrl)).replace(/\r\n/g, '\n').trim();
     const hasFrontmatter = remoteMd.startsWith('---\n');
 

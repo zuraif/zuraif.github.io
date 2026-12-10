@@ -1,12 +1,9 @@
 [
   {
-    "_comment": "Optional: map any project slug to an external GitHub repo folder so `npm run sync` (and GitHub Actions deploy) pulls its latest markdown & images automatically.",
-    "_example": {
-      "slug": "lastlink-lora-mesh",
-      "repo": "zuraif/LastLink",
-      "branch": "main",
-      "folder": "portfolio",
-      "markdownFile": "project.md"
-    }
+    "slug": "lastlink-lora-mesh",
+    "repo": "zuraif/LASTLINK",
+    "branch": "main",
+    "syncMarkdown": false,
+    "imageFolders": ["", "portfolio", "docs", "images", "assets", "exports"]
   }
 ]
