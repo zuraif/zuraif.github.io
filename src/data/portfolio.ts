@@ -67,7 +67,7 @@ export const PROFILE = {
   honors: 'First Class with Distinction',
   gradWindow: 'OCT 2022 – JUNE 2026',
   summary:
-    'ECE graduate focused on model-based system analysis, real-time process monitoring, ML-enhanced embedded systems, and multi-layer signal processing — integrating MATLAB and Python for multi-strata control and autonomous machines.',
+    'Building real-time state observers, custom RF hardware, and signal-processing pipelines — from KiCad PCBs and ESP32 firmware to MATLAB/Python control models.',
   coursework: [
     'Control Systems',
     'Signals and Systems',

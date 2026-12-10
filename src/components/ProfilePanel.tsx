@@ -16,10 +16,10 @@ export function ProfilePanel() {
 
   return (
     <aside className="tally-reveal md:sticky md:top-[84px] self-start">
-      {/* Unclipped Portrait + Identity */}
+      {/* Centered Portrait + Left-Aligned Identity */}
       <div className="flex md:flex-col items-center md:items-start gap-4 md:gap-0">
         <div
-          className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] rounded-full overflow-hidden bg-white shrink-0"
+          className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] md:mx-auto rounded-full overflow-hidden bg-white shrink-0"
           style={{ border: '1px solid rgba(255, 255, 255, 0.14)' }}
         >
           <img
@@ -29,7 +29,7 @@ export function ProfilePanel() {
           />
         </div>
 
-        <div className="md:mt-5 min-w-0">
+        <div className="md:mt-5 min-w-0 w-full">
           <h1 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] leading-[1.04] tracking-[-0.02em] text-[rgb(var(--ink))]">
             {PROFILE.name}
           </h1>
@@ -37,14 +37,12 @@ export function ProfilePanel() {
             @{PROFILE.handle} · {PROFILE.focusTag}
           </div>
 
-          {/* Availability / Status Pill */}
-          <div className="mt-2.5 inline-flex items-center gap-2 px-2.5 py-1 border border-g200 bg-[rgb(var(--g50))] text-[11px] font-medium text-[rgb(var(--g700))]">
-            <span
-              className="w-2 h-2 rounded-full shrink-0 status-pulse"
-              style={{ backgroundColor: '#10b981' }}
-              aria-hidden="true"
-            />
-            <span>Open to Embedded / Control Roles &amp; MS Research</span>
+          {/* Restrained Editorial Availability Line (no neon dot) */}
+          <div
+            className="mt-3 pl-2.5 border-l-2 text-[12px] font-medium text-[rgb(var(--g700))] leading-snug"
+            style={{ borderColor: 'var(--water-2)' }}
+          >
+            Open to Embedded / Control Roles &amp; MS Research
           </div>
         </div>
       </div>

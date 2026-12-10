@@ -229,21 +229,6 @@ body {
   animation: signal-flow 1.8s linear infinite;
 }
 
-@keyframes status-pulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-}
-
-.status-pulse {
-  animation: status-pulse 2.2s ease-in-out infinite;
-}
-
 .node-pulse {
   transform-box: fill-box;
   transform-origin: center;
