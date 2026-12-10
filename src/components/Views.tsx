@@ -74,6 +74,16 @@ export function OverviewTab({
                     {project.shortTitle}
                   </h3>
 
+                  {project.images.length > 0 && (
+                    <div className="mt-3 border border-g200 h-28 overflow-hidden bg-[rgb(var(--g50))]">
+                      <img
+                        src={project.images[0].src}
+                        alt={project.images[0].caption}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
+                      />
+                    </div>
+                  )}
+
                   <p className="mt-1.5 text-[13px] leading-[1.45] text-[rgb(var(--g700))]">
                     {project.headlineMetric}
                   </p>
@@ -267,6 +277,11 @@ export function ProjectsTab({
                   <span className="micro-label px-1.5 py-0.5 border border-g200 text-[rgb(var(--g500))]">
                     {p.dateLabel}
                   </span>
+                  {p.images.length > 0 && (
+                    <span className="micro-label px-1.5 py-0.5 border border-g200 text-[rgb(var(--ink))]">
+                      {p.images.length} IMG
+                    </span>
+                  )}
                 </div>
 
                 <p className="mt-1.5 text-[13px] leading-[1.5] text-[rgb(var(--g700))] max-w-[760px]">

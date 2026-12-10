@@ -1,0 +1,224 @@
+import type { CaseStudyDecision, ProjectDomain, ProjectEntry } from '../data/portfolio';
+
+export interface ProjectImage {
+  src: string;
+  filename: string;
+  caption: string;
+}
+
+export interface LoadedProject extends ProjectEntry {
+  order: number;
+  bodyMarkdown: string;
+  images: ProjectImage[];
+}
+
+const markdownFiles = import.meta.glob('/content/projects/*/project.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const imageFiles = import.meta.glob(
+  '/content/projects/*/*.{png,jpg,jpeg,webp,gif,svg,PNG,JPG,JPEG,WEBP,GIF,SVG}',
+  {
+    import: 'default',
+    eager: true,
+  }
+) as Record<string, string>;
+
+function formatCaption(filename: string, customCaptions?: Record<string, string>): string {
+  if (customCaptions && customCaptions[filename]) {
+    return customCaptions[filename];
+  }
+  const stem = filename
+    .replace(/\.[^.]+$/, '')
+    .replace(/^\d+[-_\s]*/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+  if (!stem) return filename;
+  return stem.charAt(0).toUpperCase() + stem.slice(1);
+}
+
+function stripQuotes(val: string): string {
+  const s = val.trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    return s.slice(1, -1);
+  }
+  return s;
+}
+
+/**
+ * Lightweight, browser-safe frontmatter parser tailored for project.md files.
+ * Supports scalars, string lists, kpis ({value, label}), decisions ({decision, alternative, outcome}), and captions map.
+ */
+function parseProjectMarkdown(raw: string): {
+  meta: Record<string, unknown>;
+  body: string;
+} {
+  const normalized = raw.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) {
+    return { meta: {}, body: normalized.trim() };
+  }
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) {
+    return { meta: {}, body: normalized.trim() };
+  }
+
+  const yamlBlock = normalized.slice(4, endIdx);
+  const body = normalized.slice(endIdx + 5).trim();
+  const lines = yamlBlock.split('\n');
+
+  const meta: Record<string, unknown> = {};
+  let currentKey: string | null = null;
+  let currentArray: unknown[] | null = null;
+  let currentMap: Record<string, string> | null = null;
+  let currentObj: Record<string, string> | null = null;
+
+  const flushPending = () => {
+    if (currentObj && currentArray) {
+      currentArray.push(currentObj);
+      currentObj = null;
+    }
+    if (currentKey && currentArray) {
+      meta[currentKey] = currentArray;
+      currentArray = null;
+    }
+    if (currentKey && currentMap) {
+      meta[currentKey] = currentMap;
+      currentMap = null;
+    }
+  };
+
+  for (const line of lines) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+
+    // Top-level key
+    const topMatch = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (topMatch) {
+      flushPending();
+      const key = topMatch[1];
+      const rest = topMatch[2].trim();
+      currentKey = key;
+
+      if (rest === '') {
+        // Expect nested list or map on following lines
+        continue;
+      } else if (rest.startsWith('[') && rest.endsWith(']')) {
+        const inner = rest.slice(1, -1).trim();
+        meta[key] = inner
+          ? inner.split(',').map((item) => stripQuotes(item))
+          : [];
+        currentKey = null;
+      } else if (rest === 'true' || rest === 'false') {
+        meta[key] = rest === 'true';
+        currentKey = null;
+      } else if (/^\d+$/.test(rest)) {
+        meta[key] = Number(rest);
+        currentKey = null;
+      } else {
+        meta[key] = stripQuotes(rest);
+        currentKey = null;
+      }
+      continue;
+    }
+
+    // List item under currentKey
+    const listMatch = line.match(/^\s+-\s+(.*)$/);
+    if (listMatch && currentKey) {
+      if (!currentArray) currentArray = [];
+      if (currentObj) {
+        currentArray.push(currentObj);
+        currentObj = null;
+      }
+      const itemContent = listMatch[1].trim();
+      const objFirstProp = itemContent.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+      if (objFirstProp) {
+        currentObj = { [objFirstProp[1]]: stripQuotes(objFirstProp[2]) };
+      } else {
+        currentArray.push(stripQuotes(itemContent));
+      }
+      continue;
+    }
+
+    // Indented property for current object in list OR map entry
+    const propMatch = line.match(/^\s+([A-Za-z0-9_.-]+):\s*(.*)$/);
+    if (propMatch && currentKey) {
+      const k = propMatch[1];
+      const v = stripQuotes(propMatch[2]);
+      if (currentObj) {
+        currentObj[k] = v;
+      } else {
+        if (!currentMap) currentMap = {};
+        currentMap[k] = v;
+      }
+    }
+  }
+
+  flushPending();
+  return { meta, body };
+}
+
+export function loadProjectsFromContent(): LoadedProject[] {
+  // Group bundled images by project slug
+  const imagesBySlug: Record<string, { filename: string; src: string }[]> = {};
+  for (const [path, src] of Object.entries(imageFiles)) {
+    const parts = path.split('/');
+    // /content/projects/<slug>/<filename>
+    const slug = parts[3];
+    const filename = parts[4];
+    if (!slug || !filename) continue;
+    if (!imagesBySlug[slug]) imagesBySlug[slug] = [];
+    imagesBySlug[slug].push({ filename, src });
+  }
+
+  const loaded: LoadedProject[] = [];
+
+  for (const [path, raw] of Object.entries(markdownFiles)) {
+    const parts = path.split('/');
+    const slug = parts[3];
+    if (!slug) continue;
+
+    const { meta, body } = parseProjectMarkdown(raw);
+    const captions = (meta.captions as Record<string, string> | undefined) ?? undefined;
+    const rawImgs = (imagesBySlug[slug] ?? []).sort((a, b) =>
+      a.filename.localeCompare(b.filename, undefined, { numeric: true })
+    );
+
+    const images: ProjectImage[] = rawImgs.map((img) => ({
+      src: img.src,
+      filename: img.filename,
+      caption: formatCaption(img.filename, captions),
+    }));
+
+    const filterDomain = (meta.filterDomain as ProjectDomain) || 'EMBEDDED & RF';
+
+    loaded.push({
+      slug,
+      order: typeof meta.order === 'number' ? meta.order : 99,
+      title: String(meta.title ?? slug),
+      shortTitle: String(meta.shortTitle ?? meta.title ?? slug),
+      dateLabel: String(meta.dateLabel ?? ''),
+      category: String(meta.category ?? ''),
+      role: String(meta.role ?? ''),
+      organization: String(meta.organization ?? ''),
+      status: String(meta.status ?? ''),
+      pinned: Boolean(meta.pinned),
+      headlineMetric: String(meta.headlineMetric ?? ''),
+      summary: String(meta.summary ?? ''),
+      methodologyNote: String(meta.methodologyNote ?? ''),
+      tags: Array.isArray(meta.tags) ? (meta.tags as string[]) : [],
+      filterDomain: filterDomain === 'ALL' ? 'EMBEDDED & RF' : filterDomain,
+      kpis: Array.isArray(meta.kpis)
+        ? (meta.kpis as { value: string; label: string }[])
+        : [],
+      bullets: Array.isArray(meta.bullets) ? (meta.bullets as string[]) : [],
+      decisions: Array.isArray(meta.decisions)
+        ? (meta.decisions as CaseStudyDecision[])
+        : [],
+      bodyMarkdown: body,
+      images,
+    });
+  }
+
+  return loaded.sort((a, b) => a.order - b.order);
+}

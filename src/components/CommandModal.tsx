@@ -41,7 +41,7 @@ export function CommandModal({
       group: 'Project',
       title: p.title,
       subtitle: `${p.dateLabel} · ${p.headlineMetric}`,
-      keywords: `${p.title} ${p.tags.join(' ')} ${p.filterDomain} ${p.summary}`,
+      keywords: `${p.title} ${p.tags.join(' ')} ${p.filterDomain} ${p.summary} ${p.bodyMarkdown}`,
       run: () => {
         onOpenProject(p.slug);
         onClose();

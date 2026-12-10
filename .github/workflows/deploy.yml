@@ -27,6 +27,10 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
+      - name: Sync external GitHub project sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run sync
       - name: Build
         run: npm run build
       - name: Setup Pages
