@@ -21,34 +21,101 @@ async function fetchJson(url) {
   return res.json();
 }
 
+async function fetchText(url) {
+  const headers = { 'User-Agent': 'zuraif-portfolio-sync' };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`Failed text download ${url}: ${res.status}`);
+  return res.text();
+}
+
 async function downloadFile(url, dest) {
-  const res = await fetch(url);
+  const headers = { 'User-Agent': 'zuraif-portfolio-sync' };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`Failed download ${url}: ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   await fs.writeFile(dest, buf);
 }
 
+function extractFrontmatter(raw) {
+  const normalized = raw.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) return null;
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) return null;
+  return normalized.slice(0, endIdx + 5);
+}
+
+async function listRepoFolder(repo, branch, folder) {
+  const clean = folder.replace(/^\/+|\/+$/g, '');
+  const apiUrl = clean
+    ? `https://api.github.com/repos/${repo}/contents/${clean}?ref=${branch}`
+    : `https://api.github.com/repos/${repo}/contents?ref=${branch}`;
+  try {
+    const items = await fetchJson(apiUrl);
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
+
 async function syncSource(entry) {
   if (!entry.slug || !entry.repo) return;
   const branch = entry.branch || 'main';
-  const folder = (entry.folder || '').replace(/^\/+|\/+$/g, '');
-  const mdName = entry.markdownFile || 'project.md';
   const targetDir = path.join(PROJECTS_DIR, entry.slug);
+  const projectMdPath = path.join(targetDir, 'project.md');
   await fs.mkdir(targetDir, { recursive: true });
 
-  const apiUrl = `https://api.github.com/repos/${entry.repo}/contents/${folder}?ref=${branch}`;
-  const items = await fetchJson(apiUrl);
-  if (!Array.isArray(items)) return;
+  const foldersToScan = Array.isArray(entry.imageFolders)
+    ? entry.imageFolders
+    : [entry.folder ?? '', 'portfolio', 'images', 'assets', 'docs'];
 
-  for (const item of items) {
-    if (item.type !== 'file' || !item.download_url) continue;
-    if (item.name === mdName) {
-      await downloadFile(item.download_url, path.join(targetDir, 'project.md'));
-      console.log(`[sync] Updated ${entry.slug}/project.md from ${entry.repo}`);
-    } else if (IMAGE_EXT.test(item.name)) {
-      await downloadFile(item.download_url, path.join(targetDir, item.name));
-      console.log(`[sync] Downloaded ${entry.slug}/${item.name} from ${entry.repo}`);
+  const seenNames = new Set();
+  let markdownDownloadUrl = null;
+  const mdTargetName = entry.markdownFile || 'README.md';
+
+  for (const folder of foldersToScan) {
+    const items = await listRepoFolder(entry.repo, branch, folder);
+    for (const item of items) {
+      if (item.type !== 'file' || !item.download_url) continue;
+
+      if (!markdownDownloadUrl && item.name.toLowerCase() === mdTargetName.toLowerCase()) {
+        markdownDownloadUrl = item.download_url;
+      }
+
+      if (IMAGE_EXT.test(item.name) && !seenNames.has(item.name)) {
+        seenNames.add(item.name);
+        await downloadFile(item.download_url, path.join(targetDir, item.name));
+        console.log(`[sync] Downloaded ${entry.slug}/${item.name} from ${entry.repo}`);
+      }
     }
+  }
+
+  if (markdownDownloadUrl) {
+    const remoteMd = (await fetchText(markdownDownloadUrl)).replace(/\r\n/g, '\n').trim();
+    const hasFrontmatter = remoteMd.startsWith('---\n');
+
+    if (hasFrontmatter) {
+      await fs.writeFile(projectMdPath, `${remoteMd}\n`, 'utf8');
+    } else {
+      // Preserve existing portfolio frontmatter and replace body with external README.md
+      let existingFrontmatter = '';
+      try {
+        const localRaw = await fs.readFile(projectMdPath, 'utf8');
+        existingFrontmatter = extractFrontmatter(localRaw) || '';
+      } catch {
+        existingFrontmatter = '';
+      }
+      const nextContent = existingFrontmatter
+        ? `${existingFrontmatter}\n${remoteMd}\n`
+        : `${remoteMd}\n`;
+      await fs.writeFile(projectMdPath, nextContent, 'utf8');
+    }
+    console.log(`[sync] Updated ${entry.slug}/project.md from ${entry.repo}`);
   }
 }
 

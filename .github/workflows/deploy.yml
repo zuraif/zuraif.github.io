@@ -3,6 +3,10 @@ name: Deploy Portfolio to GitHub Pages
 on:
   push:
     branches: ['main']
+  repository_dispatch:
+    types: [sync-portfolio]
+  schedule:
+    - cron: '0 2 * * *'
   workflow_dispatch:
 
 permissions:
