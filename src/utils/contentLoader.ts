@@ -6,10 +6,17 @@ export interface ProjectImage {
   caption: string;
 }
 
+export interface ProjectMedia {
+  type: 'image' | 'gif' | 'video';
+  src: string;
+  caption?: string;
+}
+
 export interface LoadedProject extends ProjectEntry {
   order: number;
   repoUrl?: string;
   liveUrl?: string;
+  media: ProjectMedia[];
   bodyMarkdown: string;
   images: ProjectImage[];
 }
@@ -194,6 +201,24 @@ export function loadProjectsFromContent(): LoadedProject[] {
 
     const filterDomain = (meta.filterDomain as ProjectDomain) || 'EMBEDDED & RF';
 
+    const rawMedia = Array.isArray(meta.media)
+      ? (meta.media as Record<string, string>[])
+      : [];
+    const media: ProjectMedia[] = rawMedia
+      .filter((m) => m && m.src)
+      .map((m) => {
+        const cleanRef = m.src.replace(/^\.\//, '');
+        const localImg = rawImgs.find((img) => img.filename === cleanRef);
+        const typeVal = (m.type || '').toLowerCase();
+        const type: ProjectMedia['type'] =
+          typeVal === 'video' ? 'video' : typeVal === 'gif' ? 'gif' : 'image';
+        return {
+          type,
+          src: localImg ? localImg.src : m.src,
+          caption: m.caption || undefined,
+        };
+      });
+
     loaded.push({
       slug,
       order: typeof meta.order === 'number' ? meta.order : 99,
@@ -219,6 +244,7 @@ export function loadProjectsFromContent(): LoadedProject[] {
       decisions: Array.isArray(meta.decisions)
         ? (meta.decisions as CaseStudyDecision[])
         : [],
+      media,
       bodyMarkdown: body,
       images,
     });

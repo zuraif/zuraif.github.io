@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ProjectImage } from '../utils/contentLoader';
 
-function renderInline(text: string): ReactNode[] {
+export function renderInline(text: string): ReactNode[] {
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
   return tokens.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {

@@ -1,28 +1,31 @@
 import { useState } from 'react';
-import { Award, Check, Copy, ExternalLink, GraduationCap, Mail, MapPin, Phone } from 'lucide-react';
+import { Check, Copy, ExternalLink, FileDown, Mail, MapPin } from 'lucide-react';
 import { PROFILE } from '../data/portfolio';
 import { copyToClipboard } from '../utils/theme';
 
-export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
-  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
+export function ProfilePanel() {
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
-  const handleCopy = async (field: 'email' | 'phone', val: string) => {
-    const ok = await copyToClipboard(val);
+  const handleCopyEmail = async () => {
+    const ok = await copyToClipboard(PROFILE.email);
     if (ok) {
-      setCopiedField(field);
-      setTimeout(() => setCopiedField(null), 1600);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1600);
     }
   };
 
   return (
-    <aside className="tally-reveal">
-      {/* Unclipped Portrait + Identity (Horizontal on mobile, stacked column from tablet md+ upward) */}
+    <aside className="tally-reveal md:sticky md:top-[84px] self-start">
+      {/* Unclipped Portrait + Identity */}
       <div className="flex md:flex-col items-center md:items-start gap-4 md:gap-0">
-        <div className="w-[84px] h-[84px] md:w-[208px] md:h-[208px] lg:w-[236px] lg:h-[236px] xl:w-[252px] xl:h-[252px] rounded-full overflow-hidden bg-white ring-1 ring-inset ring-[rgb(var(--g400))]/50 shrink-0">
+        <div
+          className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] rounded-full overflow-hidden bg-white shrink-0"
+          style={{ border: '1px solid rgba(255, 255, 255, 0.14)' }}
+        >
           <img
             src={`${import.meta.env.BASE_URL}zuraif.jpg`}
             alt={PROFILE.name}
-            className="w-full h-full object-cover object-[50%_14%]"
+            className="w-full h-full object-cover object-[50%_14%] brightness-[0.92] contrast-[1.04]"
           />
         </div>
 
@@ -33,6 +36,16 @@ export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
           <div className="mt-1 text-[13px] lg:text-[14px] text-[rgb(var(--g500))] font-medium">
             @{PROFILE.handle} · {PROFILE.focusTag}
           </div>
+
+          {/* Availability / Status Pill */}
+          <div className="mt-2.5 inline-flex items-center gap-2 px-2.5 py-1 border border-g200 bg-[rgb(var(--g50))] text-[11px] font-medium text-[rgb(var(--g700))]">
+            <span
+              className="w-2 h-2 rounded-full shrink-0 status-pulse"
+              style={{ backgroundColor: '#10b981' }}
+              aria-hidden="true"
+            />
+            <span>Open to Embedded / Control Roles &amp; MS Research</span>
+          </div>
         </div>
       </div>
 
@@ -41,14 +54,16 @@ export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
         {PROFILE.summary}
       </p>
 
-      {/* Primary Action Buttons — coherent 3-up on mobile, clean 2-row on tablet/desktop */}
+      {/* Primary Action Buttons: Resume CTA + GitHub & LinkedIn */}
       <div className="mt-4 grid grid-cols-3 md:grid-cols-2 gap-2">
         <a
-          href={`mailto:${PROFILE.email}`}
+          href="/resume.pdf"
+          target="_blank"
+          rel="noreferrer"
           className="md:col-span-2 h-9 px-3 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 flex items-center justify-center gap-1.5 text-[12px] lg:text-[13px] font-medium transition-opacity"
         >
-          <Mail className="w-3.5 h-3.5 shrink-0" />
-          <span>Email</span>
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span>Download CV / Resume</span>
         </a>
 
         <a
@@ -72,8 +87,8 @@ export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
         </a>
       </div>
 
-      {/* Contact & Location Metadata */}
-      <div className="mt-5 pt-4 border-t border-g200 grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2.5 text-[13px] text-[rgb(var(--g700))]">
+      {/* Location & Copy-to-Clipboard Email (phone removed for privacy) */}
+      <div className="mt-5 pt-4 border-t border-g200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2.5 text-[13px] text-[rgb(var(--g700))]">
         <div className="flex items-center gap-2 min-w-0">
           <MapPin className="w-4 h-4 text-[rgb(var(--g500))] shrink-0" />
           <span className="truncate">{PROFILE.location}</span>
@@ -81,7 +96,7 @@ export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
 
         <button
           type="button"
-          onClick={() => handleCopy('email', PROFILE.email)}
+          onClick={handleCopyEmail}
           className="flex items-center justify-between gap-2 text-left hover:text-[rgb(var(--ink))] cursor-pointer group min-w-0"
         >
           <span className="flex items-center gap-2 min-w-0">
@@ -89,58 +104,13 @@ export function ProfilePanel({ onViewStack }: { onViewStack: () => void }) {
             <span className="truncate group-hover:underline">{PROFILE.email}</span>
           </span>
           <span className="text-[11px] text-[rgb(var(--g500))] shrink-0 inline-flex items-center gap-1">
-            {copiedField === 'email' ? (
+            {copiedEmail ? (
               <Check className="w-3 h-3" />
             ) : (
               <Copy className="w-3 h-3 opacity-60 group-hover:opacity-100" />
             )}
           </span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => handleCopy('phone', PROFILE.phone)}
-          className="flex items-center justify-between gap-2 text-left hover:text-[rgb(var(--ink))] cursor-pointer group min-w-0"
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <Phone className="w-4 h-4 text-[rgb(var(--g500))] shrink-0" />
-            <span className="truncate group-hover:underline">{PROFILE.phone}</span>
-          </span>
-          <span className="text-[11px] text-[rgb(var(--g500))] shrink-0 inline-flex items-center gap-1">
-            {copiedField === 'phone' ? (
-              <Check className="w-3 h-3" />
-            ) : (
-              <Copy className="w-3 h-3 opacity-60 group-hover:opacity-100" />
-            )}
-          </span>
-        </button>
-      </div>
-
-      {/* Academic & National Honors */}
-      <div className="mt-5 pt-4 border-t border-g200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2.5">
-        <button
-          type="button"
-          onClick={onViewStack}
-          className="w-full p-2.5 border border-g200 hover:border-ink bg-[rgb(var(--g50))] text-left flex items-start gap-2.5 cursor-pointer transition-colors"
-        >
-          <GraduationCap className="w-4 h-4 mt-0.5 text-[rgb(var(--ink))] shrink-0" />
-          <div className="text-[12px] leading-snug">
-            <div className="font-semibold text-[rgb(var(--ink))]">
-              B.Tech ECE · {PROFILE.gpa} GPA
-            </div>
-            <div className="text-[rgb(var(--g500))]">VTU Belagavi · Distinction</div>
-          </div>
-        </button>
-
-        <div className="p-2.5 border border-g200 bg-[rgb(var(--g50))] flex items-start gap-2.5">
-          <Award className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--water-2)' }} />
-          <div className="text-[12px] leading-snug">
-            <div className="font-semibold text-[rgb(var(--ink))]">
-              DRDO LRDE · Top 80 Nationwide
-            </div>
-            <div className="text-[rgb(var(--g500))]">National Paid Research Internship</div>
-          </div>
-        </div>
       </div>
     </aside>
   );

@@ -59,7 +59,6 @@ export const PROFILE = {
   focusTag: 'Control Systems · Embedded · Signal ML',
   location: 'Bangalore, Karnataka, India',
   email: 'zuraifruk@gmail.com',
-  phone: '+91 960 6699 690',
   linkedin: 'https://www.linkedin.com/in/ahmed-zuraif',
   github: 'https://github.com/zuraif',
   degree: 'B.Tech. in Electronics & Communication Engineering',
@@ -125,7 +124,7 @@ export const STACK_ROWS: StackRow[] = [
     ],
   },
   {
-    domain: 'Embedded Communication',
+    domain: 'Embedded Comms',
     tokens: [
       { id: 'uart', label: 'UART', abbr: 'URT', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh'] },
       { id: 'spi', label: 'SPI', abbr: 'SPI', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh'] },

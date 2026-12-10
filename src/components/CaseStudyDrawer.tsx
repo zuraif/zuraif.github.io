@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
 import { CardSpark } from './CardSpark';
-import { MarkdownBlock } from './MarkdownBlock';
+import { MarkdownBlock, renderInline } from './MarkdownBlock';
 import { WaterStrip } from './WaterStrip';
 
 interface CaseStudyDrawerProps {
   project: LoadedProject | null;
   onClose: () => void;
+}
+
+function isEmbedUrl(url: string): boolean {
+  return /youtube\.com\/embed|player\.vimeo\.com|sites\.google\.com/i.test(url);
 }
 
 export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
@@ -30,6 +34,16 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
   }, [project, zoomed, onClose]);
 
   if (!project) return null;
+
+  // Prefer explicit frontmatter `media`, falling back to folder images for showcase
+  const showcaseMedia =
+    project.media.length > 0
+      ? project.media
+      : project.images.map((img) => ({
+          type: img.filename.toLowerCase().endsWith('.gif') ? ('gif' as const) : ('image' as const),
+          src: img.src,
+          caption: img.caption,
+        }));
 
   return (
     <div
@@ -105,11 +119,7 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
           )}
         </div>
 
-        <WaterStrip height={14} className="mt-6" />
-
-        <div className="mt-4">
-          <CardSpark slug={project.slug} />
-        </div>
+        <WaterStrip className="mt-6" />
 
         {/* 4-Stat KPI Strip */}
         {project.kpis.length > 0 && (
@@ -125,38 +135,72 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
           </div>
         )}
 
-        {/* Auto-Discovered Project Images Gallery (renders only when images exist in project folder) */}
-        {project.images.length > 0 && (
-          <div className="mt-6">
-            <div className="micro-label text-[rgb(var(--g500))] mb-2.5">
-              ARTIFACTS &amp; HARDWARE GALLERY ({project.images.length})
+        {/* 16:9 Visual Showcase Slot (Hardware Renders, PCB Views & Demo Clips) */}
+        <div className="mt-6">
+          {showcaseMedia.length > 0 ? (
+            <div className="space-y-3">
+              <div className="micro-label text-[rgb(var(--g500))]">
+                HARDWARE &amp; SIMULATION SHOWCASE ({showcaseMedia.length})
+              </div>
+              <div className="grid grid-cols-1 gap-4">
+                {showcaseMedia.map((item, idx) => (
+                  <figure
+                    key={`${item.src}-${idx}`}
+                    className="border border-g200 bg-[rgb(var(--g50))] overflow-hidden"
+                  >
+                    <div className="aspect-video w-full bg-[rgb(var(--paper))] relative flex items-center justify-center overflow-hidden">
+                      {item.type === 'video' ? (
+                        isEmbedUrl(item.src) ? (
+                          <iframe
+                            src={item.src}
+                            title={item.caption || project.title}
+                            className="w-full h-full border-0"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <video
+                            src={item.src}
+                            controls
+                            playsInline
+                            className="w-full h-full object-contain"
+                          />
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomed({
+                              src: item.src,
+                              filename: item.caption || `media-${idx}`,
+                              caption: item.caption || project.title,
+                            })
+                          }
+                          className="w-full h-full group cursor-zoom-in relative"
+                        >
+                          <img
+                            src={item.src}
+                            alt={item.caption || project.title}
+                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          />
+                          <span className="absolute bottom-2.5 right-2.5 p-1.5 border border-ink bg-[rgb(var(--paper))] opacity-85 group-hover:opacity-100">
+                            <ZoomIn className="w-3.5 h-3.5" />
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                    {item.caption && (
+                      <figcaption className="px-3 py-2 border-t border-g200 text-[12px] text-[rgb(var(--g700))]">
+                        {item.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {project.images.map((img) => (
-                <button
-                  key={img.filename}
-                  type="button"
-                  onClick={() => setZoomed(img)}
-                  className="border border-g200 hover:border-ink bg-[rgb(var(--g50))] text-left group cursor-zoom-in overflow-hidden"
-                >
-                  <div className="relative h-44 bg-[rgb(var(--paper))] flex items-center justify-center overflow-hidden">
-                    <img
-                      src={img.src}
-                      alt={img.caption}
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
-                    />
-                    <span className="absolute bottom-2 right-2 p-1.5 border border-ink bg-[rgb(var(--paper))] opacity-85 group-hover:opacity-100">
-                      <ZoomIn className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                  <div className="px-3 py-2 border-t border-g200 text-[12px] font-medium truncate">
-                    {img.caption}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+          ) : (
+            <CardSpark slug={project.slug} />
+          )}
+        </div>
 
         {/* Summary, Bullets & Curated Markdown Context */}
         <div className="mt-6 space-y-5">
@@ -165,12 +209,12 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
               Engineering Implementation
             </h3>
             <p className="mt-1.5 text-[14px] leading-[1.55] text-[rgb(var(--g700))]">
-              {project.summary}
+              {renderInline(project.summary)}
             </p>
             {project.bullets.length > 0 && (
-              <ul className="mt-3 space-y-2 text-[14px] leading-[1.5] list-disc pl-5">
+              <ul className="mt-3 space-y-2 text-[14px] leading-[1.55] list-disc pl-5">
                 {project.bullets.map((b) => (
-                  <li key={b}>{b}</li>
+                  <li key={b}>{renderInline(b)}</li>
                 ))}
               </ul>
             )}
@@ -190,7 +234,7 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
             <div className="p-4 border border-g200 bg-[rgb(var(--g50))]">
               <div className="micro-label text-[rgb(var(--g500))]">VALIDATION &amp; CONTEXT</div>
               <p className="mt-1.5 text-[13px] leading-[1.5] text-[rgb(var(--g700))]">
-                {project.methodologyNote}
+                {renderInline(project.methodologyNote)}
               </p>
               <div className="mt-2.5 text-[12px] text-[rgb(var(--g500))]">
                 Organization:{' '}
@@ -218,9 +262,11 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
                 <tbody className="divide-y divide-[rgb(var(--g200))]">
                   {project.decisions.map((d) => (
                     <tr key={d.decision}>
-                      <td className="py-2.5 pr-4 font-semibold">{d.decision}</td>
-                      <td className="py-2.5 pr-4 text-[rgb(var(--g700))]">{d.alternative}</td>
-                      <td className="py-2.5">{d.outcome}</td>
+                      <td className="py-2.5 pr-4 font-semibold">{renderInline(d.decision)}</td>
+                      <td className="py-2.5 pr-4 text-[rgb(var(--g700))]">
+                        {renderInline(d.alternative)}
+                      </td>
+                      <td className="py-2.5">{renderInline(d.outcome)}</td>
                     </tr>
                   ))}
                 </tbody>

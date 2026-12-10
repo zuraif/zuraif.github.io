@@ -22,6 +22,8 @@ html[data-skin="paper"] {
   --tip: #000000;
   --tip-ink: #ffffff;
   --tip-border: transparent;
+  --cta-border: rgba(0, 0, 0, 0.18);
+  --cta-border-hover: #000000;
 
   /* Oceanic Water Scale */
   --water-0: #7fb4d6;
@@ -63,6 +65,8 @@ html[data-skin="paper"].dark {
   --tip: #1d1f20;
   --tip-ink: #f0f1ef;
   --tip-border: rgba(255, 255, 255, 0.16);
+  --cta-border: rgba(255, 255, 255, 0.18);
+  --cta-border-hover: #ffffff;
 
   --water-0: #1f5a85;
   --water-1: #2a76ab;
@@ -223,6 +227,21 @@ body {
 .group:hover .trace-flow {
   stroke-dasharray: 8 5;
   animation: signal-flow 1.8s linear infinite;
+}
+
+@keyframes status-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.status-pulse {
+  animation: status-pulse 2.2s ease-in-out infinite;
 }
 
 .node-pulse {

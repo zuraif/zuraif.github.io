@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 import {
   EXPERIENCES,
   PROFILE,
@@ -40,13 +40,13 @@ export function OverviewTab({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-[232px_1fr] lg:grid-cols-[264px_1fr] xl:grid-cols-[280px_1fr] gap-7 lg:gap-10 items-start">
-      {/* Left GitHub-Style Profile Column */}
-      <ProfilePanel onViewStack={() => onSelectTab('stack')} />
+      {/* Sticky GitHub-Style Profile Column */}
+      <ProfilePanel />
 
       {/* Right Dashboard Main Column */}
       <div className="min-w-0 space-y-8">
-        {/* Interactive Oceanic Signal Strip */}
-        <WaterStrip height={16} />
+        {/* Crisp 2px Accent Hairline */}
+        <WaterStrip />
 
         {/* Animated 4-Stat Benchmark Bar (Visual anchor breaking up text) */}
         <section
@@ -186,7 +186,7 @@ export function OverviewTab({
                   }}
                   className="p-3 border border-g200 hover:border-ink text-left cursor-pointer transition-colors group"
                 >
-                  <div className="text-[12px] font-semibold text-[rgb(var(--ink))] group-hover:underline leading-tight">
+                  <div className="text-[12px] font-semibold text-[rgb(var(--ink))] group-hover:underline leading-tight whitespace-nowrap truncate">
                     {row.domain}
                   </div>
                   <div className="mt-1.5 text-[11px] text-[rgb(var(--g500))] truncate">
@@ -268,22 +268,15 @@ export function ProjectsTab({
   onClearTokenFilter: () => void;
 }) {
   const [domainFilter, setDomainFilter] = useState<ProjectDomain>('ALL');
-  const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return PROJECTS.filter((p) => {
       const okDomain = domainFilter === 'ALL' || p.filterDomain === domainFilter;
       const okToken =
         !initialTokenFilter || initialTokenFilter.projectSlugs.includes(p.slug);
-      const okQuery =
-        !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.summary.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q));
-      return okDomain && okToken && okQuery;
+      return okDomain && okToken;
     });
-  }, [domainFilter, initialTokenFilter, query]);
+  }, [domainFilter, initialTokenFilter]);
 
   return (
     <div className="tally-reveal">
@@ -293,38 +286,25 @@ export function ProjectsTab({
             Projects &amp; Systems
           </h1>
           <p className="mt-1 text-[14px] text-[rgb(var(--g700))]">
-            All {PROJECTS.length} hardware, control, and ML builds. Filter by domain or search keywords.
+            All {PROJECTS.length} hardware, control, and ML builds. Filter by domain or press ⌘K to search.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[rgb(var(--g500))] absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter systems..."
-              className="h-8 pl-8 pr-3 border border-g200 focus:border-ink bg-[rgb(var(--paper))] text-[13px] outline-none w-full sm:w-[190px]"
-            />
-          </div>
-
-          <div className="inline-flex flex-wrap border border-ink">
-            {DOMAIN_FILTERS.map((dom) => (
-              <button
-                key={dom}
-                type="button"
-                onClick={() => setDomainFilter(dom)}
-                className={`px-2.5 py-1.5 text-[11px] font-medium tracking-[0.05em] cursor-pointer flex-1 sm:flex-initial whitespace-nowrap ${
-                  domainFilter === dom
-                    ? 'bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
-                    : 'bg-[rgb(var(--paper))] text-[rgb(var(--g700))] hover:bg-[rgb(var(--g100))]'
-                }`}
-              >
-                {dom}
-              </button>
-            ))}
-          </div>
+        <div className="inline-flex flex-wrap border border-ink shrink-0">
+          {DOMAIN_FILTERS.map((dom) => (
+            <button
+              key={dom}
+              type="button"
+              onClick={() => setDomainFilter(dom)}
+              className={`px-2.5 py-1.5 text-[11px] font-medium tracking-[0.05em] cursor-pointer flex-1 sm:flex-initial whitespace-nowrap ${
+                domainFilter === dom
+                  ? 'bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                  : 'bg-[rgb(var(--paper))] text-[rgb(var(--g700))] hover:bg-[rgb(var(--g100))]'
+              }`}
+            >
+              {dom}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -394,7 +374,7 @@ export function ProjectsTab({
               <button
                 type="button"
                 onClick={() => onOpenProject(p.slug)}
-                className="h-9 px-3.5 border border-ink fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start lg:justify-self-end"
+                className="h-9 px-3.5 border border-[var(--cta-border)] group-hover:border-[var(--cta-border-hover)] fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start lg:justify-self-end transition-colors"
               >
                 Inspect Case Study →
               </button>
