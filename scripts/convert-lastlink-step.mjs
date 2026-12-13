@@ -19,30 +19,68 @@ function packGlb(gltfJson, binBuffer) {
   const out = Buffer.alloc(totalLen);
   let offset = 0;
 
-  // Header
-  out.writeUInt32LE(0x46546c67, offset); // 'glTF'
+  out.writeUInt32LE(0x46546c67, offset);
   offset += 4;
-  out.writeUInt32LE(2, offset); // version 2
+  out.writeUInt32LE(2, offset);
   offset += 4;
   out.writeUInt32LE(totalLen, offset);
   offset += 4;
 
-  // JSON chunk
   out.writeUInt32LE(jsonChunk.length, offset);
   offset += 4;
-  out.writeUInt32LE(0x4e4f534a, offset); // 'JSON'
+  out.writeUInt32LE(0x4e4f534a, offset);
   offset += 4;
   jsonChunk.copy(out, offset);
   offset += jsonChunk.length;
 
-  // BIN chunk
   out.writeUInt32LE(binChunk.length, offset);
   offset += 4;
-  out.writeUInt32LE(0x004e4942, offset); // 'BIN\0'
+  out.writeUInt32LE(0x004e4942, offset);
   offset += 4;
   binChunk.copy(out, offset);
 
   return out;
+}
+
+/**
+ * Derive realistic KiCad PBR finish from the STEP component name when STEP lacks AP214 face colors.
+ */
+function pbrForComponent(partName) {
+  const n = (partName || '').toLowerCase();
+  if (n.includes('lastlink') || n.includes('pcb')) {
+    return { color: [0.085, 0.095, 0.115], metallic: 0.12, roughness: 0.52, alpha: 1 };
+  }
+  if (n.includes('led_d5')) {
+    return { color: [0.06, 0.72, 0.48], metallic: 0.05, roughness: 0.18, alpha: 0.9 };
+  }
+  if (n.includes('pinsocket') || n.includes('pinheader')) {
+    return { color: [0.11, 0.12, 0.14], metallic: 0.06, roughness: 0.68, alpha: 1 };
+  }
+  if (n.includes('sw_push')) {
+    return { color: [0.22, 0.24, 0.27], metallic: 0.45, roughness: 0.38, alpha: 1 };
+  }
+  if (n.includes('sw_slide')) {
+    return { color: [0.74, 0.77, 0.81], metallic: 0.82, roughness: 0.28, alpha: 1 };
+  }
+  if (n.includes('buzzer')) {
+    return { color: [0.10, 0.11, 0.13], metallic: 0.08, roughness: 0.54, alpha: 1 };
+  }
+  if (n.includes('r_axial')) {
+    return { color: [0.15, 0.38, 0.75], metallic: 0.1, roughness: 0.42, alpha: 1 };
+  }
+  if (n.includes('d_do-41') || n.includes('to-92')) {
+    return { color: [0.11, 0.12, 0.13], metallic: 0.08, roughness: 0.48, alpha: 1 };
+  }
+  if (n.includes('c_disc')) {
+    return { color: [0.80, 0.46, 0.10], metallic: 0.04, roughness: 0.42, alpha: 1 };
+  }
+  if (n.includes('cp_radial')) {
+    return { color: [0.12, 0.19, 0.34], metallic: 0.18, roughness: 0.36, alpha: 1 };
+  }
+  if (n.includes('jst')) {
+    return { color: [0.92, 0.90, 0.85], metallic: 0.02, roughness: 0.62, alpha: 1 };
+  }
+  return { color: [0.22, 0.24, 0.27], metallic: 0.15, roughness: 0.48, alpha: 1 };
 }
 
 async function main() {
@@ -63,12 +101,23 @@ async function main() {
     throw new Error('occt-import-js failed to parse STEP file');
   }
 
-  console.log('[step->glb] Parsed STEP meshes:', result.meshes.length);
+  // Map mesh index -> hierarchy component name from result.root
+  const meshPartNames = new Map();
+  const walkRoot = (node, parentName = '') => {
+    const label = node.name || parentName;
+    if (Array.isArray(node.meshes)) {
+      for (const mIdx of node.meshes) {
+        meshPartNames.set(mIdx, label);
+      }
+    }
+    for (const child of node.children || []) {
+      walkRoot(child, label);
+    }
+  };
+  walkRoot(result.root);
 
-  // Compute global bounding box to center X/Y at origin cleanly
   let minX = Infinity, maxX = -Infinity;
   let minY = Infinity, maxY = -Infinity;
-  let minZ = Infinity, maxZ = -Infinity;
 
   for (const m of result.meshes) {
     const pos = m.attributes.position.array;
@@ -77,18 +126,12 @@ async function main() {
       if (pos[i] > maxX) maxX = pos[i];
       if (pos[i + 1] < minY) minY = pos[i + 1];
       if (pos[i + 1] > maxY) maxY = pos[i + 1];
-      if (pos[i + 2] < minZ) minZ = pos[i + 2];
-      if (pos[i + 2] > maxZ) maxZ = pos[i + 2];
     }
   }
 
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
-  console.log(
-    `[step->glb] STEP bbox mm: X=[${minX.toFixed(2)}..${maxX.toFixed(2)}] Y=[${minY.toFixed(2)}..${maxY.toFixed(2)}] Z=[${minZ.toFixed(2)}..${maxZ.toFixed(2)}]`
-  );
 
-  // Build glTF 2.0 structures
   const bufferChunks = [];
   let byteOffset = 0;
   const bufferViews = [];
@@ -98,19 +141,17 @@ async function main() {
   const nodes = [];
   const meshes = [];
 
-  const getMaterialIdx = (color) => {
-    const rgb = Array.isArray(color) && color.length >= 3 ? color : [0.22, 0.25, 0.28];
-    const key = rgb.map((c) => c.toFixed(3)).join(',');
+  const getMaterialIdx = (pbr) => {
+    const key = `${pbr.color.map((c) => c.toFixed(3)).join(',')}|${pbr.metallic}|${pbr.roughness}|${pbr.alpha}`;
     if (matCache.has(key)) return matCache.get(key);
     const idx = materials.length;
-    const isCopperOrGold = rgb[0] > 0.65 && rgb[1] > 0.45 && rgb[2] < 0.35;
-    const isSilver = Math.abs(rgb[0] - rgb[1]) < 0.08 && Math.abs(rgb[1] - rgb[2]) < 0.08 && rgb[0] > 0.55;
     materials.push({
       pbrMetallicRoughness: {
-        baseColorFactor: [rgb[0], rgb[1], rgb[2], 1],
-        metallicFactor: isCopperOrGold || isSilver ? 0.85 : 0.12,
-        roughnessFactor: isCopperOrGold || isSilver ? 0.28 : 0.48,
+        baseColorFactor: [pbr.color[0], pbr.color[1], pbr.color[2], pbr.alpha],
+        metallicFactor: pbr.metallic,
+        roughnessFactor: pbr.roughness,
       },
+      alphaMode: pbr.alpha < 1 ? 'BLEND' : 'OPAQUE',
       doubleSided: true,
     });
     matCache.set(key, idx);
@@ -143,6 +184,7 @@ async function main() {
 
   for (let mIdx = 0; mIdx < result.meshes.length; mIdx++) {
     const m = result.meshes[mIdx];
+    const partName = m.name || meshPartNames.get(mIdx) || `part_${mIdx}`;
     const rawPos = m.attributes.position.array;
     const pos = new Float32Array(rawPos.length);
     const pMin = [Infinity, Infinity, Infinity];
@@ -171,42 +213,24 @@ async function main() {
       normAcc = pushTypedArray(norm, 5126, 'VEC3');
     }
 
-    const rawIdx = m.index.array;
-    const idxArr = new Uint32Array(rawIdx);
+    const idxArr = new Uint32Array(m.index.array);
     const idxAcc = pushTypedArray(idxArr, 5125, 'SCALAR');
-
-    const primitives = [];
-    if (Array.isArray(m.brep_faces) && m.brep_faces.length > 0) {
-      // Group brep faces by color to minimize draw calls while preserving exact KiCad face colors
-      const byMat = new Map();
-      for (const face of m.brep_faces) {
-        const matIdx = getMaterialIdx(face.color || m.color);
-        if (!byMat.has(matIdx)) byMat.set(matIdx, []);
-        const start = face.first * 3;
-        const end = (face.last + 1) * 3;
-        const bucket = byMat.get(matIdx);
-        for (let k = start; k < end; k++) bucket.push(idxArr[k]);
-      }
-      for (const [matIdx, tris] of byMat.entries()) {
-        const subIdx = new Uint32Array(tris);
-        const subAcc = pushTypedArray(subIdx, 5125, 'SCALAR');
-        primitives.push({
-          attributes: normAcc !== undefined ? { POSITION: posAcc, NORMAL: normAcc } : { POSITION: posAcc },
-          indices: subAcc,
-          material: matIdx,
-        });
-      }
-    } else {
-      primitives.push({
-        attributes: normAcc !== undefined ? { POSITION: posAcc, NORMAL: normAcc } : { POSITION: posAcc },
-        indices: idxAcc,
-        material: getMaterialIdx(m.color),
-      });
-    }
+    const pbr = pbrForComponent(partName);
+    const matIdx = getMaterialIdx(pbr);
 
     const meshIdx = meshes.length;
-    meshes.push({ name: m.name || `part_${mIdx}`, primitives });
-    nodes.push({ name: m.name || `part_${mIdx}`, mesh: meshIdx });
+    meshes.push({
+      name: partName,
+      primitives: [
+        {
+          attributes:
+            normAcc !== undefined ? { POSITION: posAcc, NORMAL: normAcc } : { POSITION: posAcc },
+          indices: idxAcc,
+          material: matIdx,
+        },
+      ],
+    });
+    nodes.push({ name: partName, mesh: meshIdx });
   }
 
   const binBuffer = Buffer.concat(bufferChunks);
@@ -225,7 +249,7 @@ async function main() {
   await fs.mkdir(path.dirname(OUT_GLB), { recursive: true });
   const glb = packGlb(gltf, binBuffer);
   await fs.writeFile(OUT_GLB, glb);
-  console.log(`[step->glb] Wrote ${OUT_GLB} (${(glb.length / 1024).toFixed(1)} KB, ${meshes.length} STEP parts)`);
+  console.log(`[step->glb] Wrote ${OUT_GLB} (${(glb.length / 1024).toFixed(1)} KB, ${meshes.length} colored parts)`);
 }
 
 main();
