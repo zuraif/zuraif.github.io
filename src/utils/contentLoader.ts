@@ -19,11 +19,23 @@ export interface ArchitectureCard {
   specs: { label: string; value: string }[];
 }
 
+export type StageType = 'video' | 'pcb3d' | 'iframe' | 'image' | 'gif';
+
+export interface ProjectStage {
+  id: string;
+  label: string;
+  type: StageType;
+  src?: string;
+  caption?: string;
+  hint?: string;
+}
+
 export interface LoadedProject extends ProjectEntry {
   order: number;
   repoUrl?: string;
   liveUrl?: string;
   media: ProjectMedia[];
+  stages: ProjectStage[];
   architectureCards: ArchitectureCard[];
   bodyMarkdown: string;
   images: ProjectImage[];
@@ -64,12 +76,12 @@ function stripQuotes(val: string): string {
   return s;
 }
 
-const OBJECT_ARRAY_KEYS = new Set(['kpis', 'decisions', 'media', 'architectureCards']);
+const OBJECT_ARRAY_KEYS = new Set(['kpis', 'decisions', 'media', 'stages', 'architectureCards']);
 
 /**
  * Lightweight, browser-safe frontmatter parser tailored for project.md files.
  * Supports scalars, string lists, kpis ({value, label}), decisions ({decision, alternative, outcome}),
- * media ({type, src, caption}), architectureCards, and captions maps.
+ * media ({type, src, caption}), stages ({id, label, type, src, caption, hint}), architectureCards, and captions maps.
  */
 function parseProjectMarkdown(raw: string): {
   meta: Record<string, unknown>;
@@ -254,13 +266,76 @@ export function loadProjectsFromContent(): LoadedProject[] {
               value: rest.join('|').trim(),
             };
           });
+        const label = c.title;
         return {
           icon,
-          title: c.title,
+          title: label,
           summary: c.summary || '',
           specs,
         };
       });
+
+    const resolveAssetSrc = (rawSrc: string): string => {
+      const cleanRef = rawSrc.replace(/^\.\//, '');
+      const localImg = rawImgs.find((img) => img.filename === cleanRef);
+      return localImg ? localImg.src : rawSrc;
+    };
+
+    const normalizeStageType = (rawType?: string): StageType => {
+      const t = (rawType || '').toLowerCase();
+      if (t === 'video') return 'video';
+      if (t === 'pcb3d' || t === '3d' || t === 'pcb') return 'pcb3d';
+      if (t === 'iframe' || t === 'embed' || t === 'twin') return 'iframe';
+      if (t === 'gif') return 'gif';
+      return 'image';
+    };
+
+    const rawStages = Array.isArray(meta.stages)
+      ? (meta.stages as Record<string, string>[])
+      : [];
+
+    let stages: ProjectStage[];
+    if (rawStages.length > 0) {
+      stages = rawStages
+        .filter((s) => s && (s.label || s.src || s.type))
+        .map((s, i) => {
+          const num = String(i + 1).padStart(2, '0');
+          const stageType = normalizeStageType(s.type);
+          const fallbackLabel = `${num} / ${(s.caption || stageType).toUpperCase()}`;
+          return {
+            id: s.id || `stage-${i + 1}`,
+            label: s.label || fallbackLabel,
+            type: stageType,
+            src: s.src ? resolveAssetSrc(s.src) : undefined,
+            caption: s.caption || undefined,
+            hint: s.hint || undefined,
+          };
+        });
+    } else if (media.length > 0) {
+      stages = media.map((m, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        return {
+          id: `media-${i + 1}`,
+          label: `${num} / ${(m.caption || m.type).toUpperCase()}`,
+          type: m.type,
+          src: m.src,
+          caption: m.caption,
+        };
+      });
+    } else if (images.length > 0) {
+      stages = images.map((img, i) => {
+        const num = String(i + 1).padStart(2, '0');
+        return {
+          id: `img-${i + 1}`,
+          label: `${num} / ${img.caption.toUpperCase()}`,
+          type: img.filename.toLowerCase().endsWith('.gif') ? 'gif' : 'image',
+          src: img.src,
+          caption: img.caption,
+        };
+      });
+    } else {
+      stages = [];
+    }
 
     loaded.push({
       slug,
@@ -292,6 +367,7 @@ export function loadProjectsFromContent(): LoadedProject[] {
         ? (meta.decisions as CaseStudyDecision[])
         : [],
       media,
+      stages,
       architectureCards,
       bodyMarkdown: body,
       images,

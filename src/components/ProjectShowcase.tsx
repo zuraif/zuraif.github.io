@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, ExternalLink, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, X, ZoomIn } from 'lucide-react';
 import { PROJECTS } from '../data/portfolio';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
 import { ArchitectureGrid } from './ArchitectureGrid';
@@ -10,17 +10,20 @@ import { MarkdownBlock, renderInline } from './MarkdownBlock';
 interface ProjectShowcaseProps {
   project: LoadedProject;
   onBack: () => void;
+  onAllProjects: () => void;
   onSelectProject: (slug: string) => void;
   modalOpen?: boolean;
 }
 
-function isEmbedUrl(url: string): boolean {
-  return /youtube\.com\/embed|player\.vimeo\.com|sites\.google\.com/i.test(url);
-}
-
+/**
+ * Full-page engineering case study showcase with header tag hierarchy,
+ * dynamic constrained visual stage, subsystem breakdown, unified Markdown accordion,
+ * and top/bottom project pagination.
+ */
 export function ProjectShowcase({
   project,
   onBack,
+  onAllProjects,
   onSelectProject,
   modalOpen = false,
 }: ProjectShowcaseProps) {
@@ -46,33 +49,25 @@ export function ProjectShowcase({
   const prevProject = idx > 0 ? PROJECTS[idx - 1] : null;
   const nextProject = idx >= 0 && idx < PROJECTS.length - 1 ? PROJECTS[idx + 1] : null;
 
-  const isLastLink = project.slug === 'lastlink-lora-mesh';
   const hasCards = project.architectureCards.length > 0;
-
-  const showcaseMedia =
-    project.media.length > 0
-      ? project.media
-      : project.images.map((img) => ({
-          type: img.filename.toLowerCase().endsWith('.gif') ? ('gif' as const) : ('image' as const),
-          src: img.src,
-          caption: img.caption,
-        }));
+  const stageSrcSet = new Set(project.stages.map((s) => s.src).filter(Boolean));
+  const extraImages = project.images.filter((img) => !stageSrcSet.has(img.src));
 
   const hasAccordionContent =
     Boolean(project.methodologyNote) || project.decisions.length > 0;
 
   return (
     <article className="tally-reveal">
-      {/* Top Full-Page Navigation Strip */}
+      {/* Top Sub-Nav Strip */}
       <div className="pb-4 border-b border-g200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={onAllProjects}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Portfolio</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+            <span>All Projects</span>
           </button>
           <span className="hidden sm:inline micro-label text-[rgb(var(--g500))]">
             {project.category} · {project.dateLabel}
@@ -107,36 +102,47 @@ export function ProjectShowcase({
         </div>
       </div>
 
-      {/* Hero Title, Tags & Action Buttons */}
-      <header className="mt-7">
+      {/* Hero Title, Dedicated Role Line, Single-Row Tech Tags & Baseline Action Buttons */}
+      <header className="mt-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-[30px] sm:text-[42px] lg:text-[48px] leading-[1.03] tracking-[-0.02em]">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[30px] sm:text-[40px] lg:text-[46px] leading-[1.03] tracking-[-0.02em]">
               {project.title}
             </h1>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+
+            {/* Dedicated Role Sub-Line */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="micro-label px-2 py-0.5 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
                 {project.role}
               </span>
-              {project.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="micro-label px-2 py-0.5 border border-g200 text-[rgb(var(--g700))]"
-                >
-                  {tag}
-                </span>
-              ))}
+              {project.status && (
+                <span className="micro-label text-[rgb(var(--g500))]">{project.status}</span>
+              )}
             </div>
+
+            {/* Clean Tech Tags Row */}
+            {project.tags.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {project.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="micro-label px-2 py-0.5 border border-g200 bg-[rgb(var(--g50))] text-[rgb(var(--g700))] whitespace-nowrap"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {(project.repoUrl || project.liveUrl) && (
-            <div className="flex flex-wrap gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0 lg:self-end">
               {project.repoUrl && (
                 <a
                   href={project.repoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium whitespace-nowrap"
                 >
                   <span>Source Repository</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -147,7 +153,7 @@ export function ProjectShowcase({
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-g200 hover:border-ink fill-sweep text-[12px] font-medium"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-g200 hover:border-ink fill-sweep text-[12px] font-medium whitespace-nowrap"
                 >
                   <span>Interactive Digital Twin</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -158,8 +164,20 @@ export function ProjectShowcase({
         </div>
       </header>
 
-      {/* LastLink 3-Tab Stage: 01 Video -> 02 3D PCB & Enclosure -> 03 Digital Twin */}
-      {isLastLink && <LastLinkMediaStage liveUrl={project.liveUrl} />}
+      {/* Dynamic Constrained Visual Stage (only configured tabs; falls back cleanly to spark glyph) */}
+      {project.stages.length > 0 ? (
+        <LastLinkMediaStage
+          key={project.slug}
+          stages={project.stages}
+          projectTitle={project.title}
+          liveUrl={project.liveUrl}
+          onZoomImage={(img) => setZoomed(img)}
+        />
+      ) : (
+        <div className="mt-6">
+          <CardSpark slug={project.slug} />
+        </div>
+      )}
 
       {/* 4-Metric KPI Bar */}
       {project.kpis.length > 0 && (
@@ -172,75 +190,6 @@ export function ProjectShowcase({
               <div className="mt-1.5 micro-label text-[rgb(var(--g500))]">{kpi.label}</div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Non-LastLink Media Showcase / Spark */}
-      {!isLastLink && (
-        <div className="mt-6">
-          {showcaseMedia.length > 0 ? (
-            <div className="space-y-3">
-              <div className="micro-label text-[rgb(var(--g500))]">
-                HARDWARE &amp; SIMULATION SHOWCASE ({showcaseMedia.length})
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {showcaseMedia.map((item, idx) => (
-                  <figure
-                    key={`${item.src}-${idx}`}
-                    className="border border-g200 bg-[rgb(var(--g50))] overflow-hidden"
-                  >
-                    <div className="aspect-video w-full bg-[rgb(var(--paper))] relative flex items-center justify-center overflow-hidden">
-                      {item.type === 'video' ? (
-                        isEmbedUrl(item.src) ? (
-                          <iframe
-                            src={item.src}
-                            title={item.caption || project.title}
-                            className="w-full h-full border-0"
-                            allowFullScreen
-                          />
-                        ) : (
-                          <video
-                            src={item.src}
-                            controls
-                            playsInline
-                            className="w-full h-full object-contain"
-                          />
-                        )
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setZoomed({
-                              src: item.src,
-                              filename: item.caption || `media-${idx}`,
-                              caption: item.caption || project.title,
-                            })
-                          }
-                          className="w-full h-full group cursor-zoom-in relative"
-                        >
-                          <img
-                            src={item.src}
-                            alt={item.caption || project.title}
-                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                          />
-                          <span className="absolute bottom-2.5 right-2.5 p-1.5 border border-ink bg-[rgb(var(--paper))] opacity-85 group-hover:opacity-100">
-                            <ZoomIn className="w-3.5 h-3.5" />
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                    {item.caption && (
-                      <figcaption className="px-3 py-2 border-t border-g200 text-[12px] text-[rgb(var(--g700))]">
-                        {item.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <CardSpark slug={project.slug} />
-          )}
         </div>
       )}
 
@@ -267,7 +216,7 @@ export function ProjectShowcase({
         </div>
       )}
 
-      {/* Additional Curated Markdown Notes (shown regardless of architectureCards) */}
+      {/* Curated Markdown Sections */}
       {project.bodyMarkdown && (
         <div className="mt-7 pt-5 border-t border-g200 max-w-[820px]">
           <MarkdownBlock
@@ -278,30 +227,30 @@ export function ProjectShowcase({
         </div>
       )}
 
-      {/* Synced Image Captures for LastLink when repo images exist */}
-      {isLastLink && project.images.length > 0 && (
+      {/* Extra Synced Captures not already featured inside stage tabs */}
+      {extraImages.length > 0 && (
         <div className="mt-7 space-y-3">
           <div className="micro-label text-[rgb(var(--g500))]">
-            HARDWARE &amp; FIELD CAPTURES ({project.images.length})
+            ADDITIONAL ARTIFACTS &amp; CAPTURES ({extraImages.length})
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {project.images.map((img) => (
-              <figure key={img.src} className="border border-g200 bg-[rgb(var(--g50))] overflow-hidden">
+            {extraImages.map((img) => (
+              <figure key={img.src} className="border border-g200 stage-grid-bg overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setZoomed(img)}
-                  className="aspect-video w-full group cursor-zoom-in relative block bg-[rgb(var(--paper))]"
+                  className="aspect-video w-full group cursor-zoom-in relative block"
                 >
                   <img
                     src={img.src}
                     alt={img.caption}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-[1.01] transition-transform duration-300"
                   />
-                  <span className="absolute bottom-2.5 right-2.5 p-1.5 border border-ink bg-[rgb(var(--paper))] opacity-85 group-hover:opacity-100">
+                  <span className="absolute bottom-2.5 right-2.5 p-1.5 border border-ink bg-[rgb(var(--paper))]/85 backdrop-blur-md opacity-85 group-hover:opacity-100">
                     <ZoomIn className="w-3.5 h-3.5" />
                   </span>
                 </button>
-                <figcaption className="px-3 py-2 border-t border-g200 text-[12px] text-[rgb(var(--g700))]">
+                <figcaption className="px-3 py-2 border-t border-g200 bg-[rgb(var(--paper))] text-[12px] text-[rgb(var(--g700))]">
                   {img.caption}
                 </figcaption>
               </figure>
@@ -326,9 +275,14 @@ export function ProjectShowcase({
                 <div className="micro-label text-[rgb(var(--g500))]">
                   VALIDATION &amp; CONTEXT
                 </div>
-                <p className="mt-1.5 text-[13px] leading-[1.55] text-[rgb(var(--g700))]">
-                  {renderInline(project.methodologyNote)}
-                </p>
+                <div className="mt-1.5">
+                  <MarkdownBlock
+                    compact
+                    markdown={project.methodologyNote}
+                    images={project.images}
+                    onZoomImage={(img) => setZoomed(img)}
+                  />
+                </div>
                 <div className="mt-2.5 text-[12px] text-[rgb(var(--g500))]">
                   Organization:{' '}
                   <strong className="text-[rgb(var(--ink))]">{project.organization}</strong>
@@ -372,6 +326,56 @@ export function ProjectShowcase({
           </div>
         </details>
       )}
+
+      {/* Bottom Case-Study Pagination Bar */}
+      <nav
+        aria-label="Project pagination"
+        className="mt-10 border border-ink bg-[rgb(var(--paper))] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgb(var(--g200))]"
+      >
+        <button
+          type="button"
+          disabled={!prevProject}
+          onClick={() => prevProject && onSelectProject(prevProject.slug)}
+          className="p-4 text-left transition-colors enabled:hover:bg-[rgb(var(--g50))] disabled:opacity-40 cursor-pointer disabled:cursor-default group"
+        >
+          <div className="micro-label text-[rgb(var(--g500))] flex items-center gap-1.5">
+            <ArrowLeft className="w-3 h-3" />
+            <span>PREVIOUS PROJECT</span>
+          </div>
+          <div className="mt-1 text-[14px] font-semibold tracking-[-0.01em] text-[rgb(var(--ink))] truncate group-enabled:group-hover:underline">
+            {prevProject ? prevProject.shortTitle : 'First Case Study'}
+          </div>
+        </button>
+
+        <div className="p-4 flex flex-col items-center justify-center text-center bg-[rgb(var(--g50))]">
+          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[rgb(var(--g500))]">
+            PROJECT {idx + 1} OF {PROJECTS.length}
+          </div>
+          <button
+            type="button"
+            onClick={onAllProjects}
+            className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-[rgb(var(--ink))] underline underline-offset-4 hover:opacity-75 cursor-pointer"
+          >
+            <ArrowUp className="w-3 h-3" />
+            <span>All Projects</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          disabled={!nextProject}
+          onClick={() => nextProject && onSelectProject(nextProject.slug)}
+          className="p-4 text-left sm:text-right transition-colors enabled:hover:bg-[rgb(var(--g50))] disabled:opacity-40 cursor-pointer disabled:cursor-default group"
+        >
+          <div className="micro-label text-[rgb(var(--g500))] inline-flex sm:flex items-center sm:justify-end gap-1.5">
+            <span>NEXT PROJECT</span>
+            <ArrowRight className="w-3 h-3" />
+          </div>
+          <div className="mt-1 text-[14px] font-semibold tracking-[-0.01em] text-[rgb(var(--ink))] truncate group-enabled:group-hover:underline">
+            {nextProject ? nextProject.shortTitle : 'Latest Case Study'}
+          </div>
+        </button>
+      </nav>
 
       {/* Image Lightbox */}
       {zoomed && (

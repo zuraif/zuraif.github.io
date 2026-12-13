@@ -16,6 +16,7 @@ Every project on the site is automatically loaded from `content/projects/<slug>/
 - **Lists:** `tags`, `bullets`
 - **Structured Arrays:**
   - `kpis`: list of `{ value, label }`
+  - `stages`: list of `{ id, label, type, src, caption, hint }` driving interactive tab switchers (`video`, `pcb3d`, `iframe`, `image`, `gif`)
   - `decisions`: list of `{ decision, alternative, outcome }`
   - `media`: list of `{ type: 'image' | 'gif' | 'video', src, caption }` (optional explicit 16:9 slots)
   - `architectureCards`: list of `{ icon: 'protocol' | 'pcb' | 'enclosure', title, summary, spec1, spec2, spec3 }` (`specN` formatted `"Label | Value"`)

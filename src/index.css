@@ -140,6 +140,15 @@ body {
   border-color: rgb(var(--g200));
 }
 
+/* Subtle 24px engineering grid backdrop for contained media stages */
+.stage-grid-bg {
+  background-color: rgb(var(--g50));
+  background-image:
+    linear-gradient(to right, rgba(var(--ink), 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--ink), 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
 /* Left-to-Right Ink Sweep */
 .fill-sweep {
   background-image: linear-gradient(to right, rgb(var(--ink)), rgb(var(--ink)));

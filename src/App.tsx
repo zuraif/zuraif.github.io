@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CommandModal } from './components/CommandModal';
 import { DashboardHeader, type TabId } from './components/DashboardHeader';
 import { ProjectShowcase } from './components/ProjectShowcase';
@@ -26,6 +26,8 @@ export function App() {
   const [tokenFilter, setTokenFilter] = useState<StackToken | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => getCurrentTheme() === 'dark');
+  const isViewingProjectRef = useRef(Boolean(initial.slug));
+  isViewingProjectRef.current = Boolean(openProjectSlug);
 
   const selectTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
@@ -36,9 +38,13 @@ export function App() {
   }, []);
 
   const openProject = useCallback((slug: string) => {
+    const switchingProjects = isViewingProjectRef.current;
     setOpenProjectSlug(slug);
     window.location.hash = `#/projects/${slug}`;
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({
+      top: 0,
+      behavior: switchingProjects ? 'smooth' : ('instant' as ScrollBehavior),
+    });
   }, []);
 
   const handleFilterByToken = useCallback((token: StackToken) => {
@@ -91,6 +97,7 @@ export function App() {
           <ProjectShowcase
             project={activeProject}
             onBack={() => selectTab(activeTab)}
+            onAllProjects={() => selectTab('projects')}
             onSelectProject={openProject}
             modalOpen={searchOpen}
           />

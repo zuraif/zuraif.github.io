@@ -1,25 +1,53 @@
-import { lazy, Suspense, useRef, useState } from 'react';
-import { ExternalLink, Volume2, VolumeX } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ExternalLink, Volume2, VolumeX, ZoomIn } from 'lucide-react';
+import type { ProjectImage, ProjectStage } from '../utils/contentLoader';
 
 const LastLinkPcb3D = lazy(() =>
   import('./LastLinkPcb3D').then((m) => ({ default: m.LastLinkPcb3D }))
 );
 
-type StageTab = 'demo' | 'pcb3d' | 'twin';
-
-interface LastLinkMediaStageProps {
+interface ProjectMediaStageProps {
+  stages: ProjectStage[];
+  projectTitle: string;
   liveUrl?: string;
+  onZoomImage?: (img: ProjectImage) => void;
 }
 
-export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
-  const [tab, setTab] = useState<StageTab>('demo');
+function resolveStageSrc(raw?: string): string {
+  if (!raw) return '';
+  if (/^(https?:|data:|blob:|\/|\.)/i.test(raw)) {
+    return raw;
+  }
+  return `${import.meta.env.BASE_URL}${raw}`;
+}
+
+/**
+ * Dynamic, viewport-constrained visual showcase driven by project `stages` / `media` frontmatter.
+ * Renders only configured tabs (zero empty placeholders) using `clamp(300px, 46vh, 450px)` height.
+ */
+export function LastLinkMediaStage({
+  stages,
+  projectTitle,
+  liveUrl,
+  onZoomImage,
+}: ProjectMediaStageProps) {
+  const [activeId, setActiveId] = useState<string>(() => stages[0]?.id ?? '');
   const [muted, setMuted] = useState(true);
   const [videoHover, setVideoHover] = useState(false);
-  const [videoMissing, setVideoMissing] = useState(false);
+  const [failedSrcs, setFailedSrcs] = useState<Record<string, boolean>>({});
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const base = import.meta.env.BASE_URL;
-  const videoSrc = `${base}assets/lastlink/map-story-web.mp4`;
+  useEffect(() => {
+    if (!stages.some((s) => s.id === activeId)) {
+      setActiveId(stages[0]?.id ?? '');
+    }
+  }, [stages, activeId]);
+
+  if (stages.length === 0) return null;
+
+  const activeStage = stages.find((s) => s.id === activeId) ?? stages[0];
+  const resolvedSrc = resolveStageSrc(activeStage.src);
+  const fallbackTargets = stages.filter((s) => s.id !== activeStage.id);
 
   const toggleMute = () => {
     const next = !muted;
@@ -29,34 +57,36 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
     }
   };
 
+  const hintLabel =
+    activeStage.hint ||
+    (activeStage.type === 'pcb3d'
+      ? 'INTERACTIVE KICAD STEP + MODULE STACK'
+      : activeStage.type === 'iframe'
+        ? 'EMBEDDED SIMULATOR'
+        : 'CONTAINED STAGE');
+
   return (
     <section
-      aria-label="LastLink media and 3D hardware showcase"
+      aria-label={`${projectTitle} interactive media showcase`}
       className="mt-6 border border-ink bg-[rgb(var(--paper))]"
     >
-      {/* Monospace Switcher Tabs: 01 Video -> 02 3D PCB & Enclosure -> 03 Live Digital Twin */}
+      {/* Dynamic Monospace Switcher Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-g200 bg-[rgb(var(--g50))] px-2.5 py-2">
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="tablist"
-          aria-label="LastLink showcase stages"
+          aria-label={`${projectTitle} showcase tabs`}
         >
-          {(
-            [
-              { id: 'demo', label: '01 / STORY & DEMO' },
-              { id: 'pcb3d', label: '02 / 3D PCB & ENCLOSURE' },
-              { id: 'twin', label: '03 / LIVE DIGITAL TWIN' },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
+          {stages.map((item) => {
+            const active = item.id === activeStage.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer ${
+                onClick={() => setActiveId(item.id)}
+                className={`px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-medium'
                     : 'text-[rgb(var(--g700))] hover:text-[rgb(var(--ink))] hover:bg-[rgb(var(--g100))]'
@@ -69,22 +99,22 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
         </div>
 
         <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.08em] text-[rgb(var(--g500))] pr-1.5">
-          {tab === 'pcb3d' ? 'INTERACTIVE KICAD STEP + MODULE STACK' : '16:9 STAGE'}
+          {hintLabel}
         </span>
       </div>
 
-      {/* Tab 1: Story & Demo Video */}
-      {tab === 'demo' && (
+      {/* Stage Type: Video */}
+      {activeStage.type === 'video' && (
         <div
-          className="relative aspect-video w-full bg-[rgb(var(--g50))] overflow-hidden"
+          className="relative w-full h-[clamp(300px,46vh,450px)] stage-grid-bg overflow-hidden"
           onMouseEnter={() => setVideoHover(true)}
           onMouseLeave={() => setVideoHover(false)}
         >
-          {!videoMissing ? (
+          {resolvedSrc && !failedSrcs[resolvedSrc] ? (
             <>
               <video
                 ref={videoRef}
-                src={videoSrc}
+                src={resolvedSrc}
                 preload="metadata"
                 autoPlay
                 muted={muted}
@@ -92,59 +122,88 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
                 playsInline
                 controls={videoHover || !muted}
                 onTouchStart={() => setVideoHover(true)}
-                onError={() => setVideoMissing(true)}
-                className="w-full h-full object-cover bg-black"
+                onError={() =>
+                  setFailedSrcs((prev) => ({ ...prev, [resolvedSrc]: true }))
+                }
+                className="w-full h-full object-contain"
               />
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={muted ? 'Unmute demo video' : 'Mute demo video'}
-                className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-ink bg-[rgb(var(--paper))]/90 hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] font-mono text-[11px] cursor-pointer transition-colors"
+                className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-ink bg-[rgb(var(--paper))]/85 backdrop-blur-md text-[rgb(var(--ink))] hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] font-mono text-[11px] cursor-pointer transition-colors"
               >
                 {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 <span>{muted ? 'Unmute' : 'Sound'}</span>
               </button>
             </>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[rgb(var(--g50))]">
-              <svg viewBox="0 0 120 64" className="w-24 h-12 mb-3 text-[rgb(var(--g400))]" fill="none">
-                <rect x="2" y="2" width="116" height="60" stroke="currentColor" strokeWidth="1.2" strokeDasharray="4 4" />
-                <polygon points="52,20 74,32 52,44" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center stage-grid-bg">
               <div className="font-mono text-[12px] font-semibold text-[rgb(var(--ink))]">
-                Story &amp; Field Demo Video — Asset Pending
+                {activeStage.caption || 'Story & Field Demo Video'} — Asset Unavailable
               </div>
-              <p className="mt-1 text-[12px] text-[rgb(var(--g500))] max-w-[440px]">
-                Drop <span className="font-mono">public/assets/lastlink/map-story-web.mp4</span> to play the 16:9 demo here, or inspect the interactive 3D PCB and Digital Twin directly:
-              </p>
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTab('pcb3d')}
-                  className="px-3 py-1.5 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-mono text-[11px] cursor-pointer"
-                >
-                  Open 02 / 3D PCB &amp; Enclosure →
-                </button>
-                {liveUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setTab('twin')}
-                    className="px-3 py-1.5 border border-ink fill-sweep font-mono text-[11px] cursor-pointer"
-                  >
-                    Open 03 / Live Digital Twin →
-                  </button>
-                )}
-              </div>
+              {resolvedSrc && (
+                <p className="mt-1 text-[12px] text-[rgb(var(--g500))] max-w-[440px]">
+                  Expected media path: <span className="font-mono">{resolvedSrc}</span>
+                </p>
+              )}
+              {fallbackTargets.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  {fallbackTargets.map((target) => (
+                    <button
+                      key={target.id}
+                      type="button"
+                      onClick={() => setActiveId(target.id)}
+                      className="px-3 py-1.5 border border-ink fill-sweep font-mono text-[11px] cursor-pointer"
+                    >
+                      Open {target.label} →
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
       )}
 
-      {/* Tab 2: Interactive 3D KiCad STEP PCB + Daughterboards + Enclosure */}
-      {tab === 'pcb3d' && (
+      {/* Stage Type: Image or Animated GIF (strictly object-contain, zero clipping) */}
+      {(activeStage.type === 'image' || activeStage.type === 'gif') && (
+        <div className="relative w-full h-[clamp(300px,46vh,450px)] stage-grid-bg overflow-hidden flex items-center justify-center">
+          <img
+            src={resolvedSrc}
+            alt={activeStage.caption || activeStage.label}
+            className="w-full h-full object-contain"
+          />
+          {activeStage.caption && (
+            <div className="pointer-events-none absolute bottom-3 left-3 max-w-[75%] px-2.5 py-1 border border-g200 bg-[rgb(var(--paper))]/85 backdrop-blur-md font-mono text-[11px] text-[rgb(var(--ink))] truncate">
+              {activeStage.caption}
+            </div>
+          )}
+          {onZoomImage && resolvedSrc && (
+            <button
+              type="button"
+              onClick={() =>
+                onZoomImage({
+                  src: resolvedSrc,
+                  filename: activeStage.id,
+                  caption: activeStage.caption || projectTitle,
+                })
+              }
+              aria-label="Inspect full-resolution image"
+              className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-ink bg-[rgb(var(--paper))]/85 backdrop-blur-md text-[rgb(var(--ink))] hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] font-mono text-[11px] cursor-pointer transition-colors"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span>Zoom</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Stage Type: Interactive 3D KiCad STEP PCB + Daughterboards + Enclosure */}
+      {activeStage.type === 'pcb3d' && (
         <Suspense
           fallback={
-            <div className="h-[500px] flex items-center justify-center font-mono text-[12px] text-[rgb(var(--g500))]">
+            <div className="h-[clamp(300px,46vh,450px)] flex items-center justify-center font-mono text-[12px] text-[rgb(var(--g500))] stage-grid-bg">
               Initializing 3D KiCad PCB viewport...
             </div>
           }
@@ -153,22 +212,22 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
         </Suspense>
       )}
 
-      {/* Tab 3: Interactive Live Digital Twin Iframe */}
-      {tab === 'twin' && (
-        <div className="relative aspect-video w-full bg-[rgb(var(--g50))] overflow-hidden">
-          {liveUrl ? (
+      {/* Stage Type: Interactive Digital Twin / Live Embed */}
+      {activeStage.type === 'iframe' && (
+        <div className="relative w-full h-[clamp(300px,46vh,450px)] stage-grid-bg overflow-hidden">
+          {resolvedSrc || liveUrl ? (
             <>
               <iframe
-                src={liveUrl}
-                title="LastLink 433 MHz Interactive Digital Twin"
+                src={resolvedSrc || liveUrl}
+                title={activeStage.caption || `${projectTitle} interactive embed`}
                 className="w-full h-full border-0 bg-white"
                 allowFullScreen
               />
               <a
-                href={liveUrl}
+                href={resolvedSrc || liveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-ink bg-[rgb(var(--paper))]/95 hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] font-mono text-[11px] transition-colors"
+                className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-ink bg-[rgb(var(--paper))]/85 backdrop-blur-md text-[rgb(var(--ink))] hover:bg-[rgb(var(--ink))] hover:text-[rgb(var(--paper))] font-mono text-[11px] transition-colors"
               >
                 <span>Open Fullscreen</span>
                 <ExternalLink className="w-3 h-3" />
@@ -176,7 +235,7 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
             </>
           ) : (
             <div className="w-full h-full flex items-center justify-center text-[13px] text-[rgb(var(--g500))]">
-              Digital Twin URL not configured.
+              Interactive embed URL not configured.
             </div>
           )}
         </div>

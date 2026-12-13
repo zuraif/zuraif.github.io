@@ -972,7 +972,7 @@ export function LastLinkPcb3D() {
 
       {/* Main Clean Studio 3D Stage + Right Daughterboard Toggle Rack */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px]">
-        <div className="relative h-[460px] sm:h-[540px] bg-[#b89372] border-b lg:border-b-0 lg:border-r border-g200 overflow-hidden">
+        <div className="relative h-[clamp(300px,46vh,450px)] bg-[#b89372] border-b lg:border-b-0 lg:border-r border-g200 overflow-hidden">
           <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
           {/* Floating ESP-Mosaico Style Pointer Callout Bubble */}
@@ -1023,9 +1023,9 @@ export function LastLinkPcb3D() {
         </div>
 
         {/* Right Side Daughterboard Toggle Rack */}
-        <div className="p-4 flex flex-col justify-between bg-[rgb(var(--paper))]">
+        <div className="p-3.5 flex flex-col justify-between bg-[rgb(var(--paper))] lg:max-h-[clamp(300px,46vh,450px)] lg:overflow-y-auto">
           <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-g200">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-g200">
               <div>
                 <div className="micro-label text-[rgb(var(--g500))]">SHIELD v5.0 STEP</div>
                 <h3 className="text-[14px] font-semibold">Daughterboard Stack</h3>
@@ -1069,14 +1069,14 @@ export function LastLinkPcb3D() {
               </div>
             </div>
 
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-2.5 space-y-1">
               {MODULES.map((mod) => {
                 const on = activeModules[mod.key];
                 const isSel = selected === mod.key;
                 return (
                   <div
                     key={mod.key}
-                    className={`p-2 border transition-colors flex items-center justify-between gap-2 ${
+                    className={`p-1.5 border transition-colors flex items-center justify-between gap-2 ${
                       isSel
                         ? 'border-ink bg-[rgb(var(--g50))]'
                         : 'border-g200 hover:border-[rgb(var(--g400))]'

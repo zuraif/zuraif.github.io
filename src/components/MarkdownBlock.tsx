@@ -60,10 +60,12 @@ export function MarkdownBlock({
   markdown,
   images,
   onZoomImage,
+  compact = false,
 }: {
   markdown: string;
   images: ProjectImage[];
   onZoomImage?: (img: ProjectImage) => void;
+  compact?: boolean;
 }) {
   if (!markdown.trim()) return null;
 
@@ -172,7 +174,14 @@ export function MarkdownBlock({
 
     flushList(`b-${idx}`);
     blocks.push(
-      <p key={`p-${idx}`} className="text-[14px] leading-[1.55] text-[rgb(var(--g700))]">
+      <p
+        key={`p-${idx}`}
+        className={
+          compact
+            ? 'text-[13px] leading-[1.55] text-[rgb(var(--g700))]'
+            : 'text-[14px] leading-[1.55] text-[rgb(var(--g700))]'
+        }
+      >
         {renderInline(line)}
       </p>
     );
