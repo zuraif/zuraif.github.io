@@ -36,7 +36,11 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
     >
       {/* Monospace Switcher Tabs: 01 Video -> 02 3D PCB & Enclosure -> 03 Live Digital Twin */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-g200 bg-[rgb(var(--g50))] px-2.5 py-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label="LastLink showcase stages"
+        >
           {(
             [
               { id: 'demo', label: '01 / STORY & DEMO' },
@@ -49,6 +53,8 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(item.id)}
                 className={`px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer ${
                   active
@@ -79,11 +85,13 @@ export function LastLinkMediaStage({ liveUrl }: LastLinkMediaStageProps) {
               <video
                 ref={videoRef}
                 src={videoSrc}
+                preload="metadata"
                 autoPlay
                 muted={muted}
                 loop
                 playsInline
-                controls={videoHover}
+                controls={videoHover || !muted}
+                onTouchStart={() => setVideoHover(true)}
                 onError={() => setVideoMissing(true)}
                 className="w-full h-full object-cover bg-black"
               />

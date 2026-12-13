@@ -57,6 +57,8 @@ export function TelemetryHero() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modeRef = useRef<HeroMode>(mode);
   modeRef.current = mode;
+  const reduceMotionRef = useRef(false);
+  const renderStaticRef = useRef<(() => void) | null>(null);
 
   // Shared mutable simulation refs
   const pointerRef = useRef<{ active: boolean; nx: number; ny: number; hoveredNode: number | null }>({
@@ -135,6 +137,7 @@ export function TelemetryHero() {
     if (!ctx) return;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reduceMotionRef.current = reduceMotion;
     let rafId = 0;
     let lastTime = performance.now();
     let lastHudUpdate = 0;
@@ -394,6 +397,7 @@ export function TelemetryHero() {
       }
     };
 
+    renderStaticRef.current = renderStatic;
     resize();
 
     const onThemeChange = () => {
@@ -401,7 +405,18 @@ export function TelemetryHero() {
       if (reduceMotion) renderStatic();
     };
 
-    window.addEventListener('resize', resize);
+    const handleResize = () => {
+      resize();
+      if (reduceMotion) renderStatic();
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(canvas.parentElement);
+    }
+
+    window.addEventListener('resize', handleResize);
     window.addEventListener('themechange', onThemeChange);
 
     if (reduceMotion) {
@@ -441,10 +456,18 @@ export function TelemetryHero() {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      ro?.disconnect();
+      renderStaticRef.current = null;
+      window.removeEventListener('resize', handleResize);
       window.removeEventListener('themechange', onThemeChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (reduceMotionRef.current) {
+      renderStaticRef.current?.();
+    }
+  }, [mode]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -488,7 +511,7 @@ export function TelemetryHero() {
     const y = e.clientY - rect.top;
 
     if (mode === 'observer') {
-      const dir = y / Math.max(1, rect.height) < 0.5 ? -1 : 1;
+      const dir = y / Math.max(1, rect.height) < 0.56 ? -1 : 1;
       obsRef.current.impulse += dir * 68;
       obsRef.current.vy += dir * 3.4;
     } else {
@@ -552,9 +575,11 @@ export function TelemetryHero() {
           )}
 
           {/* Mode Tabs */}
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="pointer-events-auto flex items-center gap-1.5" role="tablist" aria-label="Telemetry simulation mode">
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'observer'}
               onClick={(e) => {
                 e.stopPropagation();
                 setMode('observer');
@@ -569,6 +594,8 @@ export function TelemetryHero() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'mesh'}
               onClick={(e) => {
                 e.stopPropagation();
                 setMode('mesh');

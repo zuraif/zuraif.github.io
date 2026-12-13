@@ -126,12 +126,12 @@ export const STACK_ROWS: StackRow[] = [
   {
     domain: 'Embedded Comms',
     tokens: [
-      { id: 'uart', label: 'UART', abbr: 'URT', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh'] },
-      { id: 'spi', label: 'SPI', abbr: 'SPI', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh'] },
-      { id: 'i2c', label: 'I2C', abbr: 'I2C', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh', 'smart-waste-iot'] },
-      { id: 'lora', label: 'LoRa (433 MHz RF)', abbr: 'RF', category: 'Embedded Communication', projectSlugs: ['lastlink-lora-mesh'] },
-      { id: 'ble', label: 'BLE', abbr: 'BLE', category: 'Embedded Communication', projectSlugs: ['smart-waste-iot'] },
-      { id: 'can', label: 'CAN Interfacing', abbr: 'CAN', category: 'Embedded Communication', projectSlugs: ['mit-reactor-observer'] },
+      { id: 'uart', label: 'UART', abbr: 'URT', category: 'Embedded Comms', projectSlugs: ['lastlink-lora-mesh'] },
+      { id: 'spi', label: 'SPI', abbr: 'SPI', category: 'Embedded Comms', projectSlugs: ['lastlink-lora-mesh'] },
+      { id: 'i2c', label: 'I2C', abbr: 'I2C', category: 'Embedded Comms', projectSlugs: ['lastlink-lora-mesh', 'smart-waste-iot'] },
+      { id: 'lora', label: 'LoRa (433 MHz RF)', abbr: 'RF', category: 'Embedded Comms', projectSlugs: ['lastlink-lora-mesh'] },
+      { id: 'ble', label: 'BLE', abbr: 'BLE', category: 'Embedded Comms', projectSlugs: ['smart-waste-iot'] },
+      { id: 'can', label: 'CAN Interfacing', abbr: 'CAN', category: 'Embedded Comms', projectSlugs: ['mit-reactor-observer'] },
     ],
   },
 ];

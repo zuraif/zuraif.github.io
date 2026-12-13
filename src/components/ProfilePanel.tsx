@@ -20,7 +20,7 @@ export function ProfilePanel() {
       <div className="flex md:flex-col items-center md:items-start gap-4 md:gap-0">
         <div
           className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] md:mx-auto rounded-full overflow-hidden bg-white shrink-0"
-          style={{ border: '1px solid rgba(255, 255, 255, 0.14)' }}
+          style={{ border: '1px solid var(--cta-border)' }}
         >
           <img
             src={`${import.meta.env.BASE_URL}zuraif.jpg`}
@@ -55,7 +55,7 @@ export function ProfilePanel() {
       {/* Primary Action Buttons: Resume CTA + GitHub & LinkedIn */}
       <div className="mt-4 grid grid-cols-3 md:grid-cols-2 gap-2">
         <a
-          href="/resume.pdf"
+          href={`${import.meta.env.BASE_URL}resume.pdf`}
           target="_blank"
           rel="noreferrer"
           className="md:col-span-2 h-9 px-3 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 flex items-center justify-center gap-1.5 text-[12px] lg:text-[13px] font-medium transition-opacity"

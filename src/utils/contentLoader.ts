@@ -64,9 +64,12 @@ function stripQuotes(val: string): string {
   return s;
 }
 
+const OBJECT_ARRAY_KEYS = new Set(['kpis', 'decisions', 'media', 'architectureCards']);
+
 /**
  * Lightweight, browser-safe frontmatter parser tailored for project.md files.
- * Supports scalars, string lists, kpis ({value, label}), decisions ({decision, alternative, outcome}), and captions map.
+ * Supports scalars, string lists, kpis ({value, label}), decisions ({decision, alternative, outcome}),
+ * media ({type, src, caption}), architectureCards, and captions maps.
  */
 function parseProjectMarkdown(raw: string): {
   meta: Record<string, unknown>;
@@ -148,7 +151,9 @@ function parseProjectMarkdown(raw: string): {
         currentObj = null;
       }
       const itemContent = listMatch[1].trim();
-      const objFirstProp = itemContent.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+      const objFirstProp = OBJECT_ARRAY_KEYS.has(currentKey)
+        ? itemContent.match(/^([A-Za-z0-9_]+):\s*(.*)$/)
+        : null;
       if (objFirstProp) {
         currentObj = { [objFirstProp[1]]: stripQuotes(objFirstProp[2]) };
       } else {
@@ -175,6 +180,10 @@ function parseProjectMarkdown(raw: string): {
   return { meta, body };
 }
 
+/**
+ * Loads all project markdown definitions and colocated image assets via Vite build-time glob imports,
+ * sorting projects by ascending `order` frontmatter priority.
+ */
 export function loadProjectsFromContent(): LoadedProject[] {
   // Group bundled images by project slug
   const imagesBySlug: Record<string, { filename: string; src: string }[]> = {};
@@ -269,12 +278,16 @@ export function loadProjectsFromContent(): LoadedProject[] {
       headlineMetric: String(meta.headlineMetric ?? ''),
       summary: String(meta.summary ?? ''),
       methodologyNote: String(meta.methodologyNote ?? ''),
-      tags: Array.isArray(meta.tags) ? (meta.tags as string[]) : [],
+      tags: Array.isArray(meta.tags)
+        ? meta.tags.filter((t): t is string => typeof t === 'string')
+        : [],
       filterDomain: filterDomain === 'ALL' ? 'EMBEDDED & RF' : filterDomain,
       kpis: Array.isArray(meta.kpis)
         ? (meta.kpis as { value: string; label: string }[])
         : [],
-      bullets: Array.isArray(meta.bullets) ? (meta.bullets as string[]) : [],
+      bullets: Array.isArray(meta.bullets)
+        ? meta.bullets.filter((b): b is string => typeof b === 'string')
+        : [],
       decisions: Array.isArray(meta.decisions)
         ? (meta.decisions as CaseStudyDecision[])
         : [],

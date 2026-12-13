@@ -1,8 +1,10 @@
+/** Returns the active polarity theme from the root element (`'light'` or `'dark'`). */
 export function getCurrentTheme(): 'light' | 'dark' {
   if (typeof document === 'undefined') return 'light';
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
+/** Toggles Light/Dark theme polarity using View Transitions when supported and permitted. */
 export function toggleThemeWithTransition(nextDark?: boolean) {
   const root = document.documentElement;
   const apply = () => {
@@ -28,6 +30,7 @@ export function toggleThemeWithTransition(nextDark?: boolean) {
   }
 }
 
+/** Copies text via Clipboard API in secure contexts with an offscreen textarea fallback. */
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {

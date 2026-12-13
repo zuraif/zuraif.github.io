@@ -277,15 +277,49 @@ function createOledScreenTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function isVisibleInHierarchy(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
+function disposeObjectResources(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    if (mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) materials.add(m);
+    }
+  });
+  for (const g of geometries) g.dispose();
+  for (const m of materials) {
+    const std = m as THREE.MeshStandardMaterial;
+    std.map?.dispose();
+    std.normalMap?.dispose();
+    std.roughnessMap?.dispose();
+    std.metalnessMap?.dispose();
+    m.dispose();
+  }
+}
+
 export function LastLinkPcb3D() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
   const [stepLoaded, setStepLoaded] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
+  const [stepPartCount, setStepPartCount] = useState<number | null>(null);
+  const [webglError, setWebglError] = useState<string | null>(null);
   const [finish, setFinish] = useState<MaskFinish>('black');
   const [explode, setExplode] = useState<number>(15);
   const [boardSide, setBoardSide] = useState<'front' | 'back'>('front');
+  const [activePreset, setActivePreset] = useState<CameraPreset | null>('desk');
   const [showCallout, setShowCallout] = useState(true);
   const [selected, setSelected] = useState<ModuleKey>('j3');
   const [activeModules, setActiveModules] = useState<Record<ModuleKey, boolean>>({
@@ -320,6 +354,7 @@ export function LastLinkPcb3D() {
       const meta = MODULES.find((m) => m.key === key);
       if (next && meta && meta.side !== 'CAD') {
         setBoardSide(meta.side === 'F.Cu' ? 'front' : 'back');
+        setActivePreset(null);
       }
       return { ...prev, [key]: next };
     });
@@ -327,6 +362,7 @@ export function LastLinkPcb3D() {
   };
 
   const setPreset = (preset: CameraPreset) => {
+    setActivePreset(preset);
     if (preset === 'desk') {
       setBoardSide('front');
       cameraGoalRef.current = {
@@ -370,7 +406,13 @@ export function LastLinkPcb3D() {
     const camera = new THREE.PerspectiveCamera(34, w / h, 1, 1000);
     camera.position.set(34, 146, 98);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      setWebglError('WebGL 3D context is unavailable in this browser session.');
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
@@ -387,6 +429,10 @@ export function LastLinkPcb3D() {
     controls.minDistance = 70;
     controls.maxDistance = 280;
     controls.maxPolarAngle = Math.PI * 0.485;
+    controls.addEventListener('start', () => {
+      cameraGoalRef.current = null;
+      setActivePreset(null);
+    });
 
     // Soft Diffused Studio Daylight
     scene.add(new THREE.HemisphereLight(0xfffdf8, 0x9c7656, 1.4));
@@ -492,8 +538,10 @@ export function LastLinkPcb3D() {
         stepModel.position.set(0, 0, -PCB_THICKNESS / 2);
 
         const foundCoreMats: THREE.MeshStandardMaterial[] = [];
+        let meshCount = 0;
         stepModel.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
+            meshCount += 1;
             const mesh = obj as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
@@ -510,6 +558,7 @@ export function LastLinkPcb3D() {
         });
         pcbCoreMaterials = foundCoreMats;
         pcbGroup.add(stepModel);
+        setStepPartCount(meshCount);
         setStepLoaded(true);
       },
       undefined,
@@ -692,29 +741,8 @@ export function LastLinkPcb3D() {
     });
     registerModuleGroup('enclosure', encGroup);
 
-    // Optional custom .glb daughterboard overrides
-    for (const meta of MODULES) {
-      fetch(`${base}assets/lastlink/modules/${meta.key}.glb`, { method: 'HEAD' })
-        .then((res) => {
-          if (!res.ok || cancelled) return;
-          loader.load(`${base}assets/lastlink/modules/${meta.key}.glb`, (gltf) => {
-            if (cancelled) return;
-            const g = daughterGroups.get(meta.key);
-            if (!g) return;
-            g.clear();
-            g.add(gltf.scene);
-            g.traverse((obj) => {
-              obj.userData.moduleKey = meta.key;
-              if ((obj as THREE.Mesh).isMesh) {
-                obj.castShadow = true;
-                obj.receiveShadow = true;
-                clickableMeshes.push(obj);
-              }
-            });
-          });
-        })
-        .catch(() => {});
-    }
+    // Note: Daughterboards use parametric mm-accurate geometry derived from Shield v5.0 footprints.
+    // The carrier PCB + 34 KiCad THT components load from public/assets/lastlink/carrier.glb above.
 
     const animState: Record<ModuleKey, number> = {
       j3: 1,
@@ -740,7 +768,7 @@ export function LastLinkPcb3D() {
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObjects(clickableMeshes, false);
-      const visibleHit = hits.find((h) => h.object.parent?.visible);
+      const visibleHit = hits.find((h) => isVisibleInHierarchy(h.object));
       if (visibleHit?.object.userData.moduleKey) {
         setSelected(visibleHit.object.userData.moduleKey as ModuleKey);
       }
@@ -757,6 +785,11 @@ export function LastLinkPcb3D() {
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
     };
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(container);
+    }
     window.addEventListener('resize', onResize);
 
     const tmpVec = new THREE.Vector3();
@@ -836,6 +869,7 @@ export function LastLinkPcb3D() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
@@ -843,6 +877,7 @@ export function LastLinkPcb3D() {
       frontTex.dispose();
       backTex.dispose();
       oledTex.dispose();
+      disposeObjectResources(scene);
       renderer.dispose();
     };
   }, []);
@@ -859,25 +894,30 @@ export function LastLinkPcb3D() {
           </span>
           {(
             [
-              { id: 'desk', label: 'Desk Hero', active: boardSide === 'front' },
-              { id: 'front', label: 'Front F.Cu', active: false },
-              { id: 'back', label: 'Flip Back B.Cu', active: boardSide === 'back' },
-              { id: 'side', label: 'Side Stack', active: false },
+              { id: 'desk', label: 'Desk Hero' },
+              { id: 'front', label: 'Front F.Cu' },
+              { id: 'back', label: 'Flip Back B.Cu' },
+              { id: 'side', label: 'Side Stack' },
             ] as const
-          ).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPreset(p.id)}
-              className={`px-2 py-1 border font-mono text-[11px] cursor-pointer transition-colors ${
-                p.active && (p.id === 'back' || p.id === 'desk')
-                  ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
-                  : 'border-g200 hover:border-ink bg-[rgb(var(--paper))]'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          ).map((p) => {
+            const isActive =
+              activePreset === p.id ||
+              (activePreset === null && p.id === 'back' && boardSide === 'back');
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPreset(p.id)}
+                className={`px-2 py-1 border font-mono text-[11px] cursor-pointer transition-colors ${
+                  isActive
+                    ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                    : 'border-g200 hover:border-ink bg-[rgb(var(--paper))]'
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-3.5">
@@ -956,14 +996,14 @@ export function LastLinkPcb3D() {
             />
           </div>
 
-          {!stepLoaded && !stepError && (
+          {!stepLoaded && !stepError && !webglError && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#b89372]/85 font-mono text-[12px] text-white">
               Loading KiCad Shield v5.0 STEP geometry...
             </div>
           )}
-          {stepError && (
+          {(stepError || webglError) && (
             <div className="pointer-events-none absolute top-14 left-3 px-2.5 py-1 bg-white text-[#b91c1c] text-[11px] font-mono">
-              {stepError}
+              {webglError || stepError}
             </div>
           )}
 
@@ -1036,19 +1076,23 @@ export function LastLinkPcb3D() {
                 return (
                   <div
                     key={mod.key}
-                    onClick={() => {
-                      setSelected(mod.key);
-                      if (mod.side !== 'CAD') {
-                        setBoardSide(mod.side === 'F.Cu' ? 'front' : 'back');
-                      }
-                    }}
-                    className={`p-2 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`p-2 border transition-colors flex items-center justify-between gap-2 ${
                       isSel
                         ? 'border-ink bg-[rgb(var(--g50))]'
                         : 'border-g200 hover:border-[rgb(var(--g400))]'
                     }`}
                   >
-                    <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(mod.key);
+                        if (mod.side !== 'CAD') {
+                          setBoardSide(mod.side === 'F.Cu' ? 'front' : 'back');
+                          setActivePreset(null);
+                        }
+                      }}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                    >
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-[10px] px-1 py-0.5 border border-g200 text-[rgb(var(--g700))] shrink-0">
                           {mod.side}
@@ -1058,17 +1102,14 @@ export function LastLinkPcb3D() {
                       <div className="mt-0.5 font-mono text-[10px] text-[rgb(var(--g500))] truncate">
                         {mod.ref} · {mod.bus}
                       </div>
-                    </div>
+                    </button>
 
                     <button
                       type="button"
                       role="switch"
                       aria-checked={on}
                       aria-label={`Toggle ${mod.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleModule(mod.key);
-                      }}
+                      onClick={() => toggleModule(mod.key)}
                       className={`px-2 py-1 font-mono text-[10px] font-semibold border shrink-0 cursor-pointer transition-colors ${
                         on
                           ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
@@ -1084,8 +1125,12 @@ export function LastLinkPcb3D() {
           </div>
 
           <div className="mt-4 pt-3 border-t border-g200 font-mono text-[10px] text-[rgb(var(--g500))] flex items-center justify-between">
-            <span>34 STEP PARTS · 275 TRACES</span>
-            <span>65×118 mm R5</span>
+            <span>
+              {stepPartCount ?? 34} STEP PARTS · {PCB_SEGMENTS.length} TRACES
+            </span>
+            <span>
+              {PCB_WIDTH}×{PCB_HEIGHT} mm R{PCB_CORNER_R}
+            </span>
           </div>
         </div>
       </div>

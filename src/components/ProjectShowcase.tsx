@@ -11,6 +11,7 @@ interface ProjectShowcaseProps {
   project: LoadedProject;
   onBack: () => void;
   onSelectProject: (slug: string) => void;
+  modalOpen?: boolean;
 }
 
 function isEmbedUrl(url: string): boolean {
@@ -21,6 +22,7 @@ export function ProjectShowcase({
   project,
   onBack,
   onSelectProject,
+  modalOpen = false,
 }: ProjectShowcaseProps) {
   const [zoomed, setZoomed] = useState<ProjectImage | null>(null);
 
@@ -29,6 +31,7 @@ export function ProjectShowcase({
   }, [project.slug]);
 
   useEffect(() => {
+    if (modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (zoomed) setZoomed(null);
@@ -37,7 +40,7 @@ export function ProjectShowcase({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [zoomed, onBack]);
+  }, [zoomed, onBack, modalOpen]);
 
   const idx = PROJECTS.findIndex((p) => p.slug === project.slug);
   const prevProject = idx > 0 ? PROJECTS[idx - 1] : null;
@@ -261,16 +264,49 @@ export function ProjectShowcase({
               </ul>
             )}
           </div>
+        </div>
+      )}
 
-          {project.bodyMarkdown && (
-            <div className="pt-3 border-t border-g200 max-w-[820px]">
-              <MarkdownBlock
-                markdown={project.bodyMarkdown}
-                images={project.images}
-                onZoomImage={(img) => setZoomed(img)}
-              />
-            </div>
-          )}
+      {/* Additional Curated Markdown Notes (shown regardless of architectureCards) */}
+      {project.bodyMarkdown && (
+        <div className="mt-7 pt-5 border-t border-g200 max-w-[820px]">
+          <MarkdownBlock
+            markdown={project.bodyMarkdown}
+            images={project.images}
+            onZoomImage={(img) => setZoomed(img)}
+          />
+        </div>
+      )}
+
+      {/* Synced Image Captures for LastLink when repo images exist */}
+      {isLastLink && project.images.length > 0 && (
+        <div className="mt-7 space-y-3">
+          <div className="micro-label text-[rgb(var(--g500))]">
+            HARDWARE &amp; FIELD CAPTURES ({project.images.length})
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {project.images.map((img) => (
+              <figure key={img.src} className="border border-g200 bg-[rgb(var(--g50))] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setZoomed(img)}
+                  className="aspect-video w-full group cursor-zoom-in relative block bg-[rgb(var(--paper))]"
+                >
+                  <img
+                    src={img.src}
+                    alt={img.caption}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                  />
+                  <span className="absolute bottom-2.5 right-2.5 p-1.5 border border-ink bg-[rgb(var(--paper))] opacity-85 group-hover:opacity-100">
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+                <figcaption className="px-3 py-2 border-t border-g200 text-[12px] text-[rgb(var(--g700))]">
+                  {img.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       )}
 
@@ -291,7 +327,7 @@ export function ProjectShowcase({
                   VALIDATION &amp; CONTEXT
                 </div>
                 <p className="mt-1.5 text-[13px] leading-[1.55] text-[rgb(var(--g700))]">
-                  {project.methodologyNote}
+                  {renderInline(project.methodologyNote)}
                 </p>
                 <div className="mt-2.5 text-[12px] text-[rgb(var(--g500))]">
                   Organization:{' '}
@@ -340,6 +376,9 @@ export function ProjectShowcase({
       {/* Image Lightbox */}
       {zoomed && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomed.caption}
           className="fixed inset-0 z-[60] bg-black/85 flex flex-col items-center justify-center p-4"
           onClick={() => setZoomed(null)}
         >

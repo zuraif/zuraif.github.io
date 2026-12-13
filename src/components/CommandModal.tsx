@@ -80,7 +80,7 @@ export function CommandModal({
         id: 'act-projects',
         group: 'Action',
         title: 'Switch to Projects Tab',
-        subtitle: 'Browse and filter all 6 engineering builds',
+        subtitle: `Browse and filter all ${PROJECTS.length} engineering builds`,
         keywords: 'projects tab systems',
         run: () => {
           onSelectTab('projects');
@@ -91,7 +91,7 @@ export function CommandModal({
         id: 'act-stack',
         group: 'Action',
         title: 'Switch to Stack & Education Tab',
-        subtitle: `${PROFILE.degree} (${PROFILE.gpa}) & 5 skill domains`,
+        subtitle: `${PROFILE.degree} (${PROFILE.gpa}) & ${STACK_ROWS.length} skill domains`,
         keywords: 'vtu education stack coursework gpa',
         run: () => {
           onSelectTab('stack');
@@ -116,9 +116,11 @@ export function CommandModal({
         subtitle: 'Copy direct contact email to clipboard',
         keywords: 'email contact copy',
         run: async () => {
-          await copyToClipboard(PROFILE.email);
-          setCopiedId('act-copy-email');
-          setTimeout(() => setCopiedId(null), 1400);
+          const ok = await copyToClipboard(PROFILE.email);
+          if (ok) {
+            setCopiedId('act-copy-email');
+            setTimeout(() => setCopiedId(null), 1400);
+          }
         },
       },
     ];
@@ -193,6 +195,7 @@ export function CommandModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search portfolio projects, tools, and actions"
             placeholder="Search projects, MATLAB, ESP32, LoRa, DRDO, coursework..."
             className="flex-1 bg-transparent text-[14px] text-[rgb(var(--ink))] placeholder:text-[rgb(var(--g400))] outline-none"
           />

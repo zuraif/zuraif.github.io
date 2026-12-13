@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Syncs external GitHub repository images and optional Markdown into `content/projects/<slug>/`.
+ * Configured via `content/github-sources.json`. Respects optional `GITHUB_TOKEN` to avoid API rate limits.
+ */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -5,6 +9,7 @@ const ROOT = process.cwd();
 const SOURCES_PATH = path.join(ROOT, 'content', 'github-sources.json');
 const PROJECTS_DIR = path.join(ROOT, 'content', 'projects');
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg)$/i;
+const FETCH_TIMEOUT_MS = 20000;
 
 async function fetchJson(url) {
   const headers = {
@@ -14,9 +19,11 @@ async function fetchJson(url) {
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) {
-    throw new Error(`GitHub API ${res.status} for ${url}`);
+    const err = new Error(`GitHub API ${res.status} for ${url}`);
+    err.status = res.status;
+    throw err;
   }
   return res.json();
 }
@@ -26,7 +33,7 @@ async function fetchText(url) {
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Failed text download ${url}: ${res.status}`);
   return res.text();
 }
@@ -36,7 +43,7 @@ async function downloadFile(url, dest) {
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Failed download ${url}: ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   await fs.writeFile(dest, buf);
@@ -58,7 +65,10 @@ async function listRepoFolder(repo, branch, folder) {
   try {
     const items = await fetchJson(apiUrl);
     return Array.isArray(items) ? items : [];
-  } catch {
+  } catch (err) {
+    if (err.status !== 404) {
+      console.warn(`[sync] Skipping ${repo}/${clean || '(root)'}: ${err.message}`);
+    }
     return [];
   }
 }

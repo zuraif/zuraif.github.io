@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Converts KiCad's exported `lastlink_board.step` from `zuraif/LASTLINK` into
+ * a centered, PBR-colored glTF binary (`public/assets/lastlink/carrier.glb`) via OpenCASCADE (`occt-import-js`).
+ * Output coordinates center X/Y around (0, 0) while preserving Z with board bottom at Z = 0.
+ * Run with: `npm run sync:step`
+ */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import occtimportjs from 'occt-import-js';
@@ -5,6 +11,7 @@ import occtimportjs from 'occt-import-js';
 const STEP_URL =
   'https://raw.githubusercontent.com/zuraif/LASTLINK/main/exports/lastlink_board.step';
 const OUT_GLB = path.join(process.cwd(), 'public', 'assets', 'lastlink', 'carrier.glb');
+const DOWNLOAD_TIMEOUT_MS = 30000;
 
 function packGlb(gltfJson, binBuffer) {
   const jsonText = JSON.stringify(gltfJson);
@@ -85,7 +92,7 @@ function pbrForComponent(partName) {
 
 async function main() {
   console.log('[step->glb] Downloading lastlink_board.step from zuraif/LASTLINK...');
-  const res = await fetch(STEP_URL);
+  const res = await fetch(STEP_URL, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status} downloading STEP`);
   const stepBuf = new Uint8Array(await res.arrayBuffer());
 
@@ -213,6 +220,10 @@ async function main() {
       normAcc = pushTypedArray(norm, 5126, 'VEC3');
     }
 
+    if (!m.index?.array || !m.index.array.length) {
+      console.warn(`[step->glb] Skipping mesh without triangle indices: ${partName}`);
+      continue;
+    }
     const idxArr = new Uint32Array(m.index.array);
     const idxAcc = pushTypedArray(idxArr, 5125, 'SCALAR');
     const pbr = pbrForComponent(partName);

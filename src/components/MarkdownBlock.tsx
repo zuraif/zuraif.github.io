@@ -1,8 +1,22 @@
 import type { ReactNode } from 'react';
 import type { ProjectImage } from '../utils/contentLoader';
 
+/** Rejects unsafe URI schemes such as javascript: or data: in parsed Markdown links. */
+function isSafeHref(rawUrl: string): boolean {
+  const url = rawUrl.trim();
+  if (!url) return false;
+  if (url.startsWith('#') || url.startsWith('/') || url.startsWith('./') || url.startsWith('../')) {
+    return true;
+  }
+  return /^(https?:|mailto:)/i.test(url);
+}
+
+/**
+ * Renders inline Markdown tokens (**bold**, `code`, [label](url)) cleanly into React nodes.
+ */
 export function renderInline(text: string): ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
+  const safeText = typeof text === 'string' ? text : String(text ?? '');
+  const tokens = safeText.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
   return tokens.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
@@ -23,6 +37,9 @@ export function renderInline(text: string): ReactNode[] {
     }
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
+      if (!isSafeHref(linkMatch[2])) {
+        return linkMatch[1];
+      }
       return (
         <a
           key={i}

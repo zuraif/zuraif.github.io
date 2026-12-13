@@ -92,6 +92,7 @@ export function App() {
             project={activeProject}
             onBack={() => selectTab(activeTab)}
             onSelectProject={openProject}
+            modalOpen={searchOpen}
           />
         ) : (
           <>

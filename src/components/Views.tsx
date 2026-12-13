@@ -129,7 +129,7 @@ export function OverviewTab({
               onClick={() => onSelectTab('stack')}
               className="text-[12px] font-medium text-[rgb(var(--g700))] hover:text-[rgb(var(--ink))] cursor-pointer"
             >
-              27 tools &amp; coursework →
+              {STACK_ROWS.reduce((acc, row) => acc + row.tokens.length, 0)} tools &amp; coursework →
             </button>
           </div>
 
