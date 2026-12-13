@@ -1,31 +1,60 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CaseStudyDrawer } from './components/CaseStudyDrawer';
 import { CommandModal } from './components/CommandModal';
 import { DashboardHeader, type TabId } from './components/DashboardHeader';
+import { ProjectShowcase } from './components/ProjectShowcase';
 import { OverviewTab, ProjectsTab, StackTab } from './components/Views';
 import { PROFILE, PROJECTS, type StackToken } from './data/portfolio';
 import { getCurrentTheme } from './utils/theme';
 
+function parseHashState(): { tab: TabId; slug: string | null } {
+  const raw = window.location.hash.replace(/^#/, '');
+  if (raw.startsWith('/projects/')) {
+    const slug = raw.replace('/projects/', '').trim();
+    if (PROJECTS.some((p) => p.slug === slug)) {
+      return { tab: 'projects', slug };
+    }
+  }
+  if (raw === '/projects') return { tab: 'projects', slug: null };
+  if (raw === '/stack') return { tab: 'stack', slug: null };
+  return { tab: 'overview', slug: null };
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [openProjectSlug, setOpenProjectSlug] = useState<string | null>(null);
+  const initial = parseHashState();
+  const [activeTab, setActiveTab] = useState<TabId>(initial.tab);
+  const [openProjectSlug, setOpenProjectSlug] = useState<string | null>(initial.slug);
   const [tokenFilter, setTokenFilter] = useState<StackToken | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => getCurrentTheme() === 'dark');
 
   const selectTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
+    setOpenProjectSlug(null);
     if (tab !== 'projects') setTokenFilter(null);
+    window.location.hash = tab === 'overview' ? '#/' : `#/${tab}`;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const openProject = useCallback((slug: string) => {
+    setOpenProjectSlug(slug);
+    window.location.hash = `#/projects/${slug}`;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   const handleFilterByToken = useCallback((token: StackToken) => {
     setTokenFilter(token);
+    setOpenProjectSlug(null);
     setActiveTab('projects');
+    window.location.hash = '#/projects';
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   useEffect(() => {
+    const onHash = () => {
+      const parsed = parseHashState();
+      setActiveTab(parsed.tab);
+      setOpenProjectSlug(parsed.slug);
+    };
     const onTheme = () => setIsDark(getCurrentTheme() === 'dark');
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -34,9 +63,11 @@ export function App() {
       }
     };
 
+    window.addEventListener('hashchange', onHash);
     window.addEventListener('themechange', onTheme);
     window.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('hashchange', onHash);
       window.removeEventListener('themechange', onTheme);
       window.removeEventListener('keydown', onKey);
     };
@@ -56,23 +87,33 @@ export function App() {
       />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-16">
-        {activeTab === 'overview' && (
-          <OverviewTab
-            onOpenProject={(slug) => setOpenProjectSlug(slug)}
-            onSelectTab={selectTab}
+        {activeProject ? (
+          <ProjectShowcase
+            project={activeProject}
+            onBack={() => selectTab(activeTab)}
+            onSelectProject={openProject}
           />
-        )}
+        ) : (
+          <>
+            {activeTab === 'overview' && (
+              <OverviewTab
+                onOpenProject={openProject}
+                onSelectTab={selectTab}
+              />
+            )}
 
-        {activeTab === 'projects' && (
-          <ProjectsTab
-            onOpenProject={(slug) => setOpenProjectSlug(slug)}
-            initialTokenFilter={tokenFilter}
-            onClearTokenFilter={() => setTokenFilter(null)}
-          />
-        )}
+            {activeTab === 'projects' && (
+              <ProjectsTab
+                onOpenProject={openProject}
+                initialTokenFilter={tokenFilter}
+                onClearTokenFilter={() => setTokenFilter(null)}
+              />
+            )}
 
-        {activeTab === 'stack' && (
-          <StackTab onFilterByToken={handleFilterByToken} />
+            {activeTab === 'stack' && (
+              <StackTab onFilterByToken={handleFilterByToken} />
+            )}
+          </>
         )}
 
         <footer className="mt-16 pt-6 border-t border-g200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[12px] text-[rgb(var(--g500))]">
@@ -112,15 +153,10 @@ export function App() {
         </footer>
       </main>
 
-      <CaseStudyDrawer
-        project={activeProject}
-        onClose={() => setOpenProjectSlug(null)}
-      />
-
       <CommandModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        onOpenProject={(slug) => setOpenProjectSlug(slug)}
+        onOpenProject={openProject}
         onSelectTab={selectTab}
         onFilterByToken={handleFilterByToken}
         isDark={isDark}
