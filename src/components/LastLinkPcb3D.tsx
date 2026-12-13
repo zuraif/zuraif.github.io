@@ -13,18 +13,21 @@ import {
 } from '../data/lastlinkPcbData';
 
 export type ModuleKey = 'j3' | 'gps_patch' | 'u1' | 'u2' | 'j4' | 'u3' | 'enclosure';
-type CameraPreset = 'iso' | 'front' | 'back' | 'side';
-type MaskFinish = 'green' | 'black';
+type CameraPreset = 'desk' | 'front' | 'back' | 'side';
+type MaskFinish = 'black' | 'green';
 
 interface ModuleMeta {
   key: ModuleKey;
   ref: string;
   name: string;
+  calloutTitle: string;
+  calloutSub: string;
   side: 'F.Cu' | 'B.Cu' | 'CAD';
   coords: string;
   bus: string;
   dir: 1 | -1;
   seatedZ: number;
+  anchorLocal: [number, number, number]; // local PCB coords (mm) for floating callout
 }
 
 const MODULES: ModuleMeta[] = [
@@ -32,71 +35,92 @@ const MODULES: ModuleMeta[] = [
     key: 'j3',
     ref: 'J3',
     name: '0.96" I2C OLED Display',
+    calloutTitle: '0.96" I2C OLED',
+    calloutSub: '128×64 · SSD1306',
     side: 'F.Cu',
     coords: '(32.5, 96.5) mm',
     bus: 'I2C (SDA/SCL) · 1×04 Header',
     dir: 1,
     seatedZ: PCB_THICKNESS / 2 + 8.5,
+    anchorLocal: [0, 37.5, 13],
   },
   {
     key: 'gps_patch',
     ref: 'ANT_GPS1',
     name: '25×25 mm Ceramic GPS Patch',
+    calloutTitle: 'GPS Patch 25×25',
+    calloutSub: 'Ceramic GNSS · IPEX',
     side: 'F.Cu',
     coords: '(32.5, 68.5) mm',
     bus: 'IPEX Coax via NOTCH_GPS',
     dir: 1,
     seatedZ: PCB_THICKNESS / 2 + 0.2,
+    anchorLocal: [0, 9.5, 6],
   },
   {
     key: 'u1',
     ref: 'U1',
     name: 'ESP32-DevKitC (38-Pin)',
+    calloutTitle: 'ESP32-WROOM-32',
+    calloutSub: '38-Pin · Dual 1×19',
     side: 'B.Cu',
     coords: '(43.0, 27.25) mm',
     bus: '22.86 mm Pitch · Dual 1×19',
     dir: -1,
     seatedZ: -(PCB_THICKNESS / 2 + 8.6),
+    anchorLocal: [10.5, -31.75, -14],
   },
   {
     key: 'u2',
     ref: 'U2',
     name: 'Ra-02 SX1278 433 MHz LoRa',
+    calloutTitle: 'Ra-02 SX1278',
+    calloutSub: '433 MHz LoRa RF',
     side: 'B.Cu',
     coords: '(15.5, 42.0) mm',
     bus: 'SPI + DIO0 Wake · IPEX RF',
     dir: -1,
     seatedZ: -(PCB_THICKNESS / 2 + 8.6),
+    anchorLocal: [-17, -17, -14],
   },
   {
     key: 'j4',
     ref: 'J4',
     name: 'NEO-6M GNSS Module',
+    calloutTitle: 'u-blox NEO-6M',
+    calloutSub: 'UART2 GNSS Receiver',
     side: 'B.Cu',
     coords: '(51.5, 91.0) mm',
     bus: 'UART2 (RX2/TX2) · 1×04',
     dir: -1,
     seatedZ: -(PCB_THICKNESS / 2 + 8.6),
+    anchorLocal: [19, 32, -13],
   },
   {
     key: 'u3',
     ref: 'U3',
     name: 'TP4056 USB-C LiPo Charger',
+    calloutTitle: 'TP4056 USB-C',
+    calloutSub: '1A LiPo Charger',
     side: 'B.Cu',
     coords: '(18.0, 14.75) mm',
     bus: 'USB-C Flush · 1A Charge',
     dir: -1,
     seatedZ: -(PCB_THICKNESS / 2 + 8.6),
+    anchorLocal: [-14.5, -44.25, -13],
   },
   {
     key: 'enclosure',
     ref: 'ENC',
     name: 'Onshape Shell + 3 mm Acrylic Lid',
+    calloutTitle: 'Onshape Shell',
+    calloutSub: 'Matte PLA + 3 mm Lid',
     side: 'CAD',
     coords: '69.8 × 122.8 mm',
     bus: '4 × M2.5 Brass Inserts',
     dir: 1,
     seatedZ: 0,
+    anchorLocal: [28, 45, 14],
   },
 ];
 
@@ -123,6 +147,90 @@ function createBoardShape(w: number, h: number, r: number): THREE.Shape {
   return s;
 }
 
+/**
+ * Procedural warm cork / kraft desk texture inspired by Espressif hardware studio shoots.
+ */
+function createWorkbenchTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#b48660';
+  ctx.fillRect(0, 0, size, size);
+
+  // Deterministic pseudo-random organic cork/kraft grain
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < 6500; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 0.6 + rand() * 1.8;
+    const light = rand() > 0.5;
+    ctx.fillStyle = light
+      ? `rgba(218, 178, 140, ${(0.05 + rand() * 0.1).toFixed(2)})`
+      : `rgba(118, 78, 46, ${(0.06 + rand() * 0.11).toFixed(2)})`;
+    ctx.fillRect(x, y, r, r * (0.6 + rand()));
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Clean gridded metric cutting-mat prop texture (sits beside the board for scale).
+ */
+function createCuttingMatTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#e7e8eb';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(110, 118, 130, 0.35)';
+  ctx.lineWidth = 1.5;
+  const step = 32;
+  for (let x = 0; x <= w; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= h; y += step) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  // Metric border ruler ticks & markings
+  ctx.fillStyle = 'rgba(75, 82, 92, 0.72)';
+  ctx.font = 'bold 16px monospace';
+  for (let i = 1; i <= 14; i++) {
+    const y = i * step * 2;
+    ctx.fillRect(0, y, 16, 2);
+    ctx.fillText(String(i * 10), 22, y + 5);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function createCopperSilkOverlay(side: 'F' | 'B', finish: MaskFinish): THREE.CanvasTexture {
   const scale = 14;
   const cw = Math.round(PCB_WIDTH * scale);
@@ -137,10 +245,9 @@ function createCopperSilkOverlay(side: 'F' | 'B', finish: MaskFinish): THREE.Can
   ctx.roundRect(0, 0, cw, ch, PCB_CORNER_R * scale);
   ctx.clip();
 
-  // Transparent background so the real STEP PCB surface shows underneath,
-  // or subtle tint to control solder mask finish + real KiCad copper traces
+  // Matte black (ESP-Mosaico style) or classic KiCad green mask
   ctx.fillStyle =
-    finish === 'green' ? 'rgba(14, 59, 40, 0.72)' : 'rgba(20, 23, 28, 0.85)';
+    finish === 'black' ? 'rgba(22, 24, 29, 0.90)' : 'rgba(14, 59, 40, 0.78)';
   ctx.fillRect(0, 0, cw, ch);
 
   const toPx = (x: number, y: number): [number, number] => {
@@ -150,7 +257,8 @@ function createCopperSilkOverlay(side: 'F' | 'B', finish: MaskFinish): THREE.Can
   };
 
   ctx.lineCap = 'round';
-  ctx.strokeStyle = finish === 'green' ? 'rgba(38, 134, 88, 0.85)' : 'rgba(65, 74, 86, 0.85)';
+  ctx.strokeStyle =
+    finish === 'black' ? 'rgba(58, 66, 78, 0.85)' : 'rgba(38, 134, 88, 0.85)';
   for (const seg of PCB_SEGMENTS) {
     if (seg.layer !== side) continue;
     const [x1, y1] = toPx(seg.x1, seg.y1);
@@ -190,8 +298,8 @@ function createCopperSilkOverlay(side: 'F' | 'B', finish: MaskFinish): THREE.Can
     ctx.fill();
   }
 
-  ctx.fillStyle = 'rgba(245, 247, 245, 0.88)';
-  ctx.strokeStyle = 'rgba(245, 247, 245, 0.55)';
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.5)';
   ctx.lineWidth = 1.6;
   ctx.font = `bold ${Math.round(2.4 * scale)}px monospace`;
   ctx.textAlign = 'center';
@@ -219,7 +327,6 @@ function createCopperSilkOverlay(side: 'F' | 'B', finish: MaskFinish): THREE.Can
     ctx.fillText('U3 TP4056', ...toPx(18, 30.5));
   }
 
-  // Cut out NOTCH_GPS & R5 corners cleanly on texture
   ctx.globalCompositeOperation = 'destination-out';
   const [nx1, ny2] = toPx(62, 78);
   ctx.fillRect(side === 'F' ? nx1 : 0, ny2, 3.5 * scale, 8 * scale);
@@ -237,20 +344,21 @@ function createOledScreenTexture(): THREE.CanvasTexture {
   c.width = 256;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#04080d';
+  ctx.fillStyle = '#060a10';
   ctx.fillRect(0, 0, 256, 128);
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 2;
   ctx.strokeRect(4, 4, 248, 120);
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = '#e0f2fe';
   ctx.font = 'bold 20px monospace';
-  ctx.fillText('LASTLINK v5.0', 16, 34);
-  ctx.fillStyle = '#bae6fd';
+  ctx.fillText('LASTLINK v5.0', 16, 36);
+  ctx.fillStyle = '#7dd3fc';
   ctx.font = '14px monospace';
-  ctx.fillText('433.0 MHz · MESH OK', 16, 62);
-  ctx.fillText('GPS: 12.9716N 77.5946E', 16, 86);
+  ctx.fillText('433.0 MHz · MESH OK', 16, 64);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('GPS: 12.9716N 77.59E', 16, 88);
   ctx.fillStyle = '#34d399';
-  ctx.fillText('RSSI -64 dBm | HOPS: 2', 16, 110);
+  ctx.fillText('RSSI -64 dBm | 2 HOPS', 16, 112);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -258,11 +366,15 @@ function createOledScreenTexture(): THREE.CanvasTexture {
 
 export function LastLinkPcb3D() {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const calloutRef = useRef<HTMLDivElement | null>(null);
+
   const [stepLoaded, setStepLoaded] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
-  const [finish, setFinish] = useState<MaskFinish>('green');
-  const [explode, setExplode] = useState<number>(20);
-  const [selected, setSelected] = useState<ModuleKey>('u1');
+  const [finish, setFinish] = useState<MaskFinish>('black');
+  const [explode, setExplode] = useState<number>(15);
+  const [boardSide, setBoardSide] = useState<'front' | 'back'>('front');
+  const [showCallout, setShowCallout] = useState(true);
+  const [selected, setSelected] = useState<ModuleKey>('u2');
   const [activeModules, setActiveModules] = useState<Record<ModuleKey, boolean>>({
     j3: true,
     gps_patch: true,
@@ -270,7 +382,7 @@ export function LastLinkPcb3D() {
     u2: true,
     j4: true,
     u3: true,
-    enclosure: false,
+    enclosure: true,
   });
 
   const explodeRef = useRef(explode);
@@ -279,35 +391,52 @@ export function LastLinkPcb3D() {
   activeRef.current = activeModules;
   const finishRef = useRef(finish);
   finishRef.current = finish;
+  const boardSideRef = useRef(boardSide);
+  boardSideRef.current = boardSide;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const showCalloutRef = useRef(showCallout);
+  showCalloutRef.current = showCallout;
 
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const rebuildMaterialsRef = useRef<((f: MaskFinish) => void) | null>(null);
 
   const toggleModule = (key: ModuleKey) => {
-    setActiveModules((prev) => ({ ...prev, [key]: !prev[key] }));
+    setActiveModules((prev) => {
+      const next = !prev[key];
+      const meta = MODULES.find((m) => m.key === key);
+      // Automatically flip the board cleanly on the desk to the side you are mounting!
+      if (next && meta && meta.side !== 'CAD') {
+        setBoardSide(meta.side === 'F.Cu' ? 'front' : 'back');
+      }
+      return { ...prev, [key]: next };
+    });
     setSelected(key);
   };
 
   const setPreset = (preset: CameraPreset) => {
-    if (preset === 'iso') {
+    if (preset === 'desk') {
+      setBoardSide('front');
       cameraGoalRef.current = {
-        pos: new THREE.Vector3(84, -54, 118),
-        target: new THREE.Vector3(0, 0, 0),
+        pos: new THREE.Vector3(34, 146, 98),
+        target: new THREE.Vector3(0, 12, 0),
       };
     } else if (preset === 'front') {
+      setBoardSide('front');
       cameraGoalRef.current = {
-        pos: new THREE.Vector3(0, 0, 148),
-        target: new THREE.Vector3(0, 0, 0),
+        pos: new THREE.Vector3(0, 165, 16),
+        target: new THREE.Vector3(0, 12, 0),
       };
     } else if (preset === 'back') {
+      setBoardSide('back');
       cameraGoalRef.current = {
-        pos: new THREE.Vector3(0, 0, -148),
-        target: new THREE.Vector3(0, 0, 0),
+        pos: new THREE.Vector3(0, 160, 42),
+        target: new THREE.Vector3(0, 14, 0),
       };
     } else {
       cameraGoalRef.current = {
-        pos: new THREE.Vector3(148, -8, 12),
-        target: new THREE.Vector3(0, 0, 0),
+        pos: new THREE.Vector3(140, 38, 18),
+        target: new THREE.Vector3(0, 14, 0),
       };
     }
   };
@@ -322,41 +451,104 @@ export function LastLinkPcb3D() {
 
     let cancelled = false;
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xb48660);
 
     const w = container.clientWidth || 640;
-    const h = container.clientHeight || 480;
-    const camera = new THREE.PerspectiveCamera(36, w / h, 0.5, 800);
-    camera.position.set(84, -54, 118);
+    const h = container.clientHeight || 500;
+    const camera = new THREE.PerspectiveCamera(34, w / h, 1, 1000);
+    // Natural studio overhead-3/4 product photography angle (Espressif desk shot)
+    camera.position.set(34, 146, 98);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 12, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 60;
-    controls.maxDistance = 260;
+    controls.minDistance = 70;
+    controls.maxDistance = 280;
+    // Keep camera above the workbench surface
+    controls.maxPolarAngle = Math.PI * 0.485;
 
-    // Studio 3-point hardware lighting
-    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.2));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-    keyLight.position.set(90, 110, 140);
-    scene.add(keyLight);
-    const backLight = new THREE.DirectionalLight(0xdbeafe, 1.25);
-    backLight.position.set(-80, -70, -130);
-    scene.add(backLight);
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
-    rimLight.position.set(-100, 60, 40);
-    scene.add(rimLight);
+    // Soft Diffused Studio Daylight (no harsh neon glow)
+    scene.add(new THREE.HemisphereLight(0xfffdf8, 0x9c7656, 1.35));
 
-    // === 1. REAL KiCad STEP CARRIER PCB (public/assets/lastlink/carrier.glb) ===
+    const sunKey = new THREE.DirectionalLight(0xfffaf2, 1.75);
+    sunKey.position.set(-75, 165, 85);
+    sunKey.castShadow = true;
+    sunKey.shadow.mapSize.width = 2048;
+    sunKey.shadow.mapSize.height = 2048;
+    sunKey.shadow.camera.near = 20;
+    sunKey.shadow.camera.far = 420;
+    const d = 140;
+    sunKey.shadow.camera.left = -d;
+    sunKey.shadow.camera.right = d;
+    sunKey.shadow.camera.top = d;
+    sunKey.shadow.camera.bottom = -d;
+    sunKey.shadow.bias = -0.0004;
+    sunKey.shadow.radius = 3.5;
+    scene.add(sunKey);
+
+    const softFill = new THREE.DirectionalLight(0xeef6ff, 0.55);
+    softFill.position.set(110, 90, -80);
+    scene.add(softFill);
+
+    // === 1. WORKBENCH STUDIO PROPS (Warm Cork Desk + Cutting Mat + Aluminum Corner) ===
+    const workbenchTex = createWorkbenchTexture();
+    const desk = new THREE.Mesh(
+      new THREE.PlaneGeometry(760, 760),
+      new THREE.MeshStandardMaterial({
+        map: workbenchTex,
+        roughness: 0.92,
+        metalness: 0.02,
+      })
+    );
+    desk.rotation.x = -Math.PI / 2;
+    desk.position.y = 0;
+    desk.receiveShadow = true;
+    scene.add(desk);
+
+    // Gridded metric cutting mat on right side (just like the reference photo!)
+    const matTex = createCuttingMatTexture();
+    const cuttingMat = new THREE.Mesh(
+      new THREE.BoxGeometry(110, 0.8, 240),
+      new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.78, metalness: 0.02 })
+    );
+    cuttingMat.position.set(88, 0.4, -10);
+    cuttingMat.rotation.y = 0.22;
+    cuttingMat.receiveShadow = true;
+    scene.add(cuttingMat);
+
+    // Subtle brushed-aluminum laptop corner in top-left background
+    const laptopMat = new THREE.MeshStandardMaterial({
+      color: 0xd9dde2,
+      roughness: 0.34,
+      metalness: 0.65,
+    });
+    const laptopCorner = new THREE.Mesh(new THREE.BoxGeometry(140, 6, 110), laptopMat);
+    laptopCorner.position.set(-105, 3, -105);
+    laptopCorner.rotation.y = 0.26;
+    laptopCorner.castShadow = true;
+    laptopCorner.receiveShadow = true;
+    scene.add(laptopCorner);
+
+    // === 2. HARDWARE ASSEMBLY RIG (rests flat on desk & flips smoothly Front <-> Back) ===
+    const assemblyRig = new THREE.Group();
+    assemblyRig.position.set(0, 14, 0);
+    // Start lying flat on the desk with Front (F.Cu) facing up (+Y world)
+    assemblyRig.rotation.x = -Math.PI / 2;
+    scene.add(assemblyRig);
+
     const pcbGroup = new THREE.Group();
-    scene.add(pcbGroup);
+    assemblyRig.add(pcbGroup);
 
     let frontTex = createCopperSilkOverlay('F', finishRef.current);
     let backTex = createCopperSilkOverlay('B', finishRef.current);
@@ -365,26 +557,30 @@ export function LastLinkPcb3D() {
     const frontFaceMat = new THREE.MeshStandardMaterial({
       map: frontTex,
       transparent: true,
-      roughness: 0.42,
-      metalness: 0.14,
+      roughness: 0.56,
+      metalness: 0.12,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
     const frontPlane = new THREE.Mesh(planeGeo, frontFaceMat);
     frontPlane.position.z = PCB_THICKNESS / 2 + 0.05;
+    frontPlane.castShadow = true;
+    frontPlane.receiveShadow = true;
     pcbGroup.add(frontPlane);
 
     const backFaceMat = new THREE.MeshStandardMaterial({
       map: backTex,
       transparent: true,
-      roughness: 0.42,
-      metalness: 0.14,
+      roughness: 0.56,
+      metalness: 0.12,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
     const backPlane = new THREE.Mesh(planeGeo, backFaceMat);
     backPlane.rotation.y = Math.PI;
     backPlane.position.z = -(PCB_THICKNESS / 2 + 0.05);
+    backPlane.castShadow = true;
+    backPlane.receiveShadow = true;
     pcbGroup.add(backPlane);
 
     rebuildMaterialsRef.current = (nextFinish: MaskFinish) => {
@@ -405,8 +601,13 @@ export function LastLinkPcb3D() {
       (gltf) => {
         if (cancelled) return;
         const stepModel = gltf.scene;
-        // Center Z of the 1.60mm PCB slab at Z = 0
         stepModel.position.set(0, 0, -PCB_THICKNESS / 2);
+        stepModel.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
         pcbGroup.add(stepModel);
         setStepLoaded(true);
       },
@@ -418,12 +619,14 @@ export function LastLinkPcb3D() {
       }
     );
 
-    // === 2. TOGGLEABLE DAUGHTERBOARDS SEATED ONTO THE REAL PinSocket HEADERS ===
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.28 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.22 });
-    const darkPlasticMat = new THREE.MeshStandardMaterial({ color: 0x181a1e, metalness: 0.08, roughness: 0.65 });
-    const blueModuleMat = new THREE.MeshStandardMaterial({ color: 0x123b6d, metalness: 0.12, roughness: 0.45 });
-    const tealModuleMat = new THREE.MeshStandardMaterial({ color: 0x0f4c5c, metalness: 0.12, roughness: 0.45 });
+    // === 3. TOGGLEABLE DAUGHTERBOARDS + MATTE-WHITE / ORANGE ENCLOSURE ===
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.82, roughness: 0.3 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.24 });
+    const darkMatteMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, metalness: 0.06, roughness: 0.65 });
+    const blueModuleMat = new THREE.MeshStandardMaterial({ color: 0x153e75, metalness: 0.08, roughness: 0.5 });
+    const tealModuleMat = new THREE.MeshStandardMaterial({ color: 0x11505e, metalness: 0.08, roughness: 0.5 });
+    const whitePlaMat = new THREE.MeshStandardMaterial({ color: 0xf2eee6, metalness: 0.02, roughness: 0.72 });
+    const orangeAccentMat = new THREE.MeshStandardMaterial({ color: 0xe85d24, metalness: 0.04, roughness: 0.45 });
 
     const addBox = (
       parent: THREE.Group,
@@ -437,6 +640,8 @@ export function LastLinkPcb3D() {
     ) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(wMm, hMm, dMm), mat);
       m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
       parent.add(m);
       return m;
     };
@@ -447,19 +652,23 @@ export function LastLinkPcb3D() {
     const registerModuleGroup = (key: ModuleKey, g: THREE.Group) => {
       g.traverse((obj) => {
         obj.userData.moduleKey = key;
-        if ((obj as THREE.Mesh).isMesh) clickableMeshes.push(obj);
+        if ((obj as THREE.Mesh).isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          clickableMeshes.push(obj);
+        }
       });
       daughterGroups.set(key, g);
-      scene.add(g);
+      assemblyRig.add(g);
     };
 
-    // J3: 0.96" I2C OLED (F.Cu)
+    // J3: 0.96" I2C OLED (F.Cu) — glossy glass display like ESP-Mosaico
     const j3Group = new THREE.Group();
     const oledTex = createOledScreenTexture();
-    addBox(j3Group, 27, 27, 1.4, blX(32.5), blY(96.5), 0.7, blueModuleMat);
+    addBox(j3Group, 27, 27, 1.4, blX(32.5), blY(96.5), 0.7, darkMatteMat);
     const oledGlass = new THREE.Mesh(
-      new THREE.BoxGeometry(24, 15, 1.5),
-      new THREE.MeshStandardMaterial({ map: oledTex, roughness: 0.2, metalness: 0.05 })
+      new THREE.BoxGeometry(24.5, 16, 1.5),
+      new THREE.MeshStandardMaterial({ map: oledTex, roughness: 0.14, metalness: 0.08 })
     );
     oledGlass.position.set(blX(32.5), blY(94.5), 2.15);
     j3Group.add(oledGlass);
@@ -470,7 +679,7 @@ export function LastLinkPcb3D() {
 
     // ANT_GPS1: 25x25 mm Ceramic GPS Patch (F.Cu)
     const patchGroup = new THREE.Group();
-    const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc8, roughness: 0.35, metalness: 0.05 });
+    const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xebe2d2, roughness: 0.42, metalness: 0.04 });
     addBox(patchGroup, 25, 25, 4, blX(32.5), blY(68.5), 2, ceramicMat);
     addBox(patchGroup, 19, 19, 0.4, blX(32.5), blY(68.5), 4.1, metalMat);
     const feedPin = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.6, 16), goldMat);
@@ -481,9 +690,9 @@ export function LastLinkPcb3D() {
 
     // U1: ESP32-DevKitC 38-Pin (B.Cu)
     const u1Group = new THREE.Group();
-    addBox(u1Group, 25.4, 51.5, 1.6, blX(43.0), blY(27.25), -0.8, darkPlasticMat);
+    addBox(u1Group, 25.4, 51.5, 1.6, blX(43.0), blY(27.25), -0.8, darkMatteMat);
     addBox(u1Group, 16, 19, 3.2, blX(43.0), blY(38.0), -3.2, metalMat);
-    addBox(u1Group, 16, 6.5, 1.6, blX(43.0), blY(50.5), -0.8, darkPlasticMat);
+    addBox(u1Group, 16, 6.5, 1.6, blX(43.0), blY(50.5), -0.8, darkMatteMat);
     addBox(u1Group, 8, 6.5, 3, blX(43.0), blY(3.0), -2.8, metalMat);
     addBox(u1Group, 1.2, 46, 5.5, blX(31.57), blY(26.36), 2.75, goldMat);
     addBox(u1Group, 1.2, 46, 5.5, blX(54.43), blY(26.36), 2.75, goldMat);
@@ -520,68 +729,80 @@ export function LastLinkPcb3D() {
     const u3Group = new THREE.Group();
     addBox(u3Group, 17.5, 27.5, 1.4, blX(18.0), blY(14.75), -0.7, blueModuleMat);
     addBox(u3Group, 9, 7, 3.2, blX(18.0), blY(3.5), -2.8, metalMat);
-    addBox(u3Group, 4, 5, 1.2, blX(18.0), blY(16.0), -2.0, darkPlasticMat);
+    addBox(u3Group, 4, 5, 1.2, blX(18.0), blY(16.0), -2.0, darkMatteMat);
     registerModuleGroup('u3', u3Group);
 
-    // ENC: Translucent Onshape Shell + 3mm Acrylic Lid
+    // ENC: Espressif-style Matte-White 3D-Printed Enclosure + Burnt-Orange Accent Collar + 3mm Clear Acrylic Window
     const encGroup = new THREE.Group();
-    const shellShape = createBoardShape(69.8, 122.8, 6.5);
-    const innerHole = createBoardShape(65.8, 118.8, 5.2);
+    const shellShape = createBoardShape(70.5, 123.5, 6.8);
+    const innerHole = createBoardShape(65.6, 118.6, 5.2);
     shellShape.holes.push(innerHole);
+
     const wallGeo = new THREE.ExtrudeGeometry(shellShape, {
-      depth: 24,
-      bevelEnabled: false,
-      curveSegments: 14,
+      depth: 20,
+      bevelEnabled: true,
+      bevelThickness: 0.6,
+      bevelSize: 0.6,
+      bevelSegments: 3,
+      curveSegments: 16,
     });
-    wallGeo.translate(0, 0, -15);
-    encGroup.add(
-      new THREE.Mesh(
-        wallGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0x64748b,
-          transparent: true,
-          opacity: 0.28,
-          roughness: 0.5,
-          depthWrite: false,
-        })
-      )
-    );
+    wallGeo.translate(0, 0, -12);
+    encGroup.add(new THREE.Mesh(wallGeo, whitePlaMat));
 
-    const lidShape = createBoardShape(69.4, 122.4, 6.2);
-    const lidGeo = new THREE.ExtrudeGeometry(lidShape, {
-      depth: 3,
+    // Matte-white lower tray base (behind LiPo/PCB stack)
+    const trayShape = createBoardShape(70.5, 123.5, 6.8);
+    const trayGeo = new THREE.ExtrudeGeometry(trayShape, {
+      depth: 1.8,
       bevelEnabled: false,
-      curveSegments: 14,
+      curveSegments: 16,
     });
-    lidGeo.translate(0, 0, 9);
-    encGroup.add(
-      new THREE.Mesh(
-        lidGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0xe0f2fe,
-          transparent: true,
-          opacity: 0.22,
-          roughness: 0.12,
-          metalness: 0.1,
-          depthWrite: false,
-        })
-      )
-    );
+    trayGeo.translate(0, 0, -13.8);
+    encGroup.add(new THREE.Mesh(trayGeo, whitePlaMat));
 
+    // Matte-white upper visor bar (framing the top edge like ESP-Mosaico's top block)
+    addBox(encGroup, 70.0, 26.0, 4.5, 0, blY(107.0), 10.2, whitePlaMat);
+
+    // Burnt-orange tactical ring accent around top status LED / SOS bezel
+    const accentRing = new THREE.Mesh(new THREE.TorusGeometry(4.2, 1.3, 14, 28), orangeAccentMat);
+    accentRing.position.set(blX(32.5), blY(114.0), 12.8);
+    encGroup.add(accentRing);
+
+    // Orange tactical collar on SOS button
+    const sosCollar = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.9, 12, 24), orangeAccentMat);
+    sosCollar.position.set(blX(55.5), blY(62.0), 6.2);
+    encGroup.add(sosCollar);
+
+    // Clear 3mm Laser-Cut Acrylic Window over OLED & GPS Patch
+    const lidGeo = new THREE.BoxGeometry(66.0, 82.0, 2.2);
+    const lidMesh = new THREE.Mesh(
+      lidGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xf0f9ff,
+        transparent: true,
+        opacity: 0.16,
+        roughness: 0.08,
+        metalness: 0.12,
+        depthWrite: false,
+      })
+    );
+    lidMesh.position.set(0, blY(52.0), 9.6);
+    encGroup.add(lidMesh);
+
+    // 4 × M2.5 Brass Corner Screws
     [
       [5, 113],
       [60, 113],
       [5, 5],
       [60, 5],
     ].forEach(([hx, hy]) => {
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.8, 12), goldMat);
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 1.6, 12), goldMat);
       screw.rotation.x = Math.PI / 2;
-      screw.position.set(blX(hx), blY(hy), 12.4);
+      screw.position.set(blX(hx), blY(hy), 11.2);
       encGroup.add(screw);
     });
     registerModuleGroup('enclosure', encGroup);
 
-    // Allow optional custom .glb override if user adds e.g. public/assets/lastlink/modules/u1.glb
+    // Optional custom .glb daughterboard overrides
     for (const meta of MODULES) {
       fetch(`${base}assets/lastlink/modules/${meta.key}.glb`, { method: 'HEAD' })
         .then((res) => {
@@ -594,13 +815,15 @@ export function LastLinkPcb3D() {
             g.add(gltf.scene);
             g.traverse((obj) => {
               obj.userData.moduleKey = meta.key;
-              if ((obj as THREE.Mesh).isMesh) clickableMeshes.push(obj);
+              if ((obj as THREE.Mesh).isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+                clickableMeshes.push(obj);
+              }
             });
           });
         })
-        .catch(() => {
-          // No custom override file present — keep default header-seated module
-        });
+        .catch(() => {});
     }
 
     const animState: Record<ModuleKey, number> = {
@@ -610,9 +833,10 @@ export function LastLinkPcb3D() {
       u2: 1,
       j4: 1,
       u3: 1,
-      enclosure: 0,
+      enclosure: 1,
     };
 
+    // Raycast click to pick module + update speech bubble
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let downPt = { x: 0, y: 0 };
@@ -639,13 +863,14 @@ export function LastLinkPcb3D() {
     const onResize = () => {
       if (!container) return;
       const nw = container.clientWidth || 640;
-      const nh = container.clientHeight || 480;
+      const nh = container.clientHeight || 500;
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
     };
     window.addEventListener('resize', onResize);
 
+    const tmpVec = new THREE.Vector3();
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -661,7 +886,14 @@ export function LastLinkPcb3D() {
         }
       }
 
+      // Smoothly flip physical board assembly on the desk between Front (F.Cu) and Back (B.Cu)
+      const targetRotX = boardSideRef.current === 'front' ? -Math.PI / 2 : Math.PI / 2;
+      assemblyRig.rotation.x += (targetRotX - assemblyRig.rotation.x) * (1 - Math.exp(-dt * 9));
+
+      // Keep assembly cleanly resting above cork surface even when exploded
       const expOffset = (explodeRef.current / 100) * 24;
+      const targetElevation = 15 + expOffset * 0.7;
+      assemblyRig.position.y += (targetElevation - assemblyRig.position.y) * (1 - Math.exp(-dt * 9));
 
       for (const meta of MODULES) {
         const g = daughterGroups.get(meta.key);
@@ -673,13 +905,44 @@ export function LastLinkPcb3D() {
         g.visible = t > 0.02;
         if (!g.visible) continue;
 
-        const lift = (1 - t) * 28 * meta.dir;
+        const lift = (1 - t) * 26 * meta.dir;
         const explodeShift = meta.key === 'enclosure' ? 0 : meta.dir * expOffset;
         g.position.z = meta.seatedZ + lift + explodeShift;
       }
 
       controls.update();
       renderer.render(scene, camera);
+
+      // Project floating Espressif-style hardware callout bubble
+      const bubble = calloutRef.current;
+      if (bubble) {
+        const meta = MODULES.find((m) => m.key === selectedRef.current);
+        const active = meta ? activeRef.current[meta.key] : false;
+        if (!showCalloutRef.current || !meta || !active) {
+          bubble.style.opacity = '0';
+        } else {
+          const explodeShift = meta.key === 'enclosure' ? 0 : meta.dir * expOffset;
+          tmpVec.set(
+            meta.anchorLocal[0],
+            meta.anchorLocal[1],
+            meta.anchorLocal[2] + explodeShift
+          );
+          assemblyRig.localToWorld(tmpVec);
+          tmpVec.project(camera);
+
+          const rect = renderer.domElement.getBoundingClientRect();
+          const sx = (tmpVec.x * 0.5 + 0.5) * rect.width;
+          const sy = (-tmpVec.y * 0.5 + 0.5) * rect.height;
+
+          if (tmpVec.z < 1 && sx > 36 && sx < rect.width - 36 && sy > 36 && sy < rect.height - 20) {
+            bubble.style.opacity = '1';
+            bubble.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -115%)`;
+          } else {
+            bubble.style.opacity = '0';
+          }
+        }
+      }
+
       rafId = requestAnimationFrame(animate);
     };
     rafId = requestAnimationFrame(animate);
@@ -691,6 +954,8 @@ export function LastLinkPcb3D() {
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
+      workbenchTex.dispose();
+      matTex.dispose();
       frontTex.dispose();
       backTex.dispose();
       oledTex.dispose();
@@ -698,11 +963,11 @@ export function LastLinkPcb3D() {
     };
   }, []);
 
-  const activeMeta = MODULES.find((m) => m.key === selected) ?? MODULES[2];
+  const activeMeta = MODULES.find((m) => m.key === selected) ?? MODULES[3];
 
   return (
     <div className="bg-[rgb(var(--paper))]">
-      {/* Top Camera & Finish Toolbar */}
+      {/* Top Studio Controls */}
       <div className="px-3.5 py-2.5 border-b border-g200 bg-[rgb(var(--g50))] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-[11px] font-semibold tracking-[0.04em] mr-1">
@@ -710,24 +975,28 @@ export function LastLinkPcb3D() {
           </span>
           {(
             [
-              { id: 'iso', label: 'Isometric' },
-              { id: 'front', label: 'Front F.Cu' },
-              { id: 'back', label: 'Back B.Cu' },
-              { id: 'side', label: 'Side Stack' },
+              { id: 'desk', label: 'Desk Hero', active: boardSide === 'front' },
+              { id: 'front', label: 'Front F.Cu', active: false },
+              { id: 'back', label: 'Flip Back B.Cu', active: boardSide === 'back' },
+              { id: 'side', label: 'Side Stack', active: false },
             ] as const
           ).map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPreset(p.id)}
-              className="px-2 py-1 border border-g200 hover:border-ink bg-[rgb(var(--paper))] font-mono text-[11px] cursor-pointer transition-colors"
+              className={`px-2 py-1 border font-mono text-[11px] cursor-pointer transition-colors ${
+                p.active && (p.id === 'back' || p.id === 'desk')
+                  ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                  : 'border-g200 hover:border-ink bg-[rgb(var(--paper))]'
+              }`}
             >
               {p.label}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3.5">
           <label className="flex items-center gap-2 font-mono text-[11px] text-[rgb(var(--g700))]">
             <span>EXPLODE</span>
             <input
@@ -741,11 +1010,23 @@ export function LastLinkPcb3D() {
             <span className="w-8 text-right">{explode}%</span>
           </label>
 
+          <button
+            type="button"
+            onClick={() => setShowCallout((v) => !v)}
+            className={`px-2 py-1 border font-mono text-[10px] cursor-pointer ${
+              showCallout
+                ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                : 'border-g200 bg-[rgb(var(--paper))] text-[rgb(var(--g500))]'
+            }`}
+          >
+            {showCallout ? 'Callout: ON' : 'Callout: OFF'}
+          </button>
+
           <div className="inline-flex border border-g200">
             {(
               [
-                { id: 'green', label: 'Green Mask' },
                 { id: 'black', label: 'Matte Black' },
+                { id: 'green', label: 'Green Mask' },
               ] as const
             ).map((m) => (
               <button
@@ -765,38 +1046,60 @@ export function LastLinkPcb3D() {
         </div>
       </div>
 
-      {/* Main 3D Stage + Right Daughterboard Toggle Rack */}
+      {/* Main Workbench 3D Stage + Right Daughterboard Toggle Rack */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px]">
-        <div className="relative h-[440px] sm:h-[520px] bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.06)_0%,transparent_70%)] bg-[rgb(var(--g50))] border-b lg:border-b-0 lg:border-r border-g200">
+        <div className="relative h-[460px] sm:h-[540px] bg-[#b48660] border-b lg:border-b-0 lg:border-r border-g200 overflow-hidden">
           <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
+          {/* Floating ESP-Mosaico Style Pointer Callout Bubble */}
+          <div
+            ref={calloutRef}
+            style={{
+              opacity: 0,
+              filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.24))',
+            }}
+            className="pointer-events-none absolute top-0 left-0 z-10 bg-white text-[#111111] px-3 py-1.5 rounded-[10px] border border-black/10 transition-opacity duration-200 whitespace-nowrap"
+          >
+            <div className="text-[12px] font-bold leading-tight tracking-[-0.01em]">
+              {activeMeta.calloutTitle}
+            </div>
+            <div className="text-[10px] font-medium text-[#52525b] leading-tight">
+              {activeMeta.calloutSub}
+            </div>
+            <div
+              className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 bg-white rotate-45 border-r border-b border-black/10"
+              aria-hidden="true"
+            />
+          </div>
+
           {!stepLoaded && !stepError && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[rgb(var(--g50))]/80 font-mono text-[12px] text-[rgb(var(--g700))]">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#b48660]/85 font-mono text-[12px] text-white">
               Loading KiCad Shield v5.0 STEP geometry...
             </div>
           )}
           {stepError && (
-            <div className="pointer-events-none absolute top-14 left-3 px-2.5 py-1 border border-[var(--pol-down)] text-[11px] font-mono text-[var(--pol-down)]">
+            <div className="pointer-events-none absolute top-14 left-3 px-2.5 py-1 bg-white text-[#b91c1c] text-[11px] font-mono">
               {stepError}
             </div>
           )}
 
-          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1.5 border border-g200 bg-[rgb(var(--paper))]/90 font-mono text-[11px] max-w-[90%]">
-            <span className="font-semibold text-[rgb(var(--ink))]">
+          {/* Subtle Studio Readout Tag */}
+          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1.5 bg-white/90 text-[#111111] font-mono text-[11px] max-w-[90%]">
+            <span className="font-semibold">
               {activeMeta.ref} · {activeMeta.name}
             </span>
-            <span className="hidden sm:inline text-[rgb(var(--g500))]">
+            <span className="hidden sm:inline text-[#52525b]">
               {' '}
-              — {activeMeta.side} {activeMeta.coords} · {activeMeta.bus}
+              — {activeMeta.side} {activeMeta.coords}
             </span>
           </div>
 
-          <div className="pointer-events-none absolute bottom-2.5 right-3 font-mono text-[10px] text-[rgb(var(--g500))]">
-            Real STEP CAD · Drag to orbit · Scroll to zoom · Click board
+          <div className="pointer-events-none absolute bottom-2.5 right-3 px-2 py-0.5 bg-black/55 text-white font-mono text-[10px]">
+            Drag to orbit · Scroll to zoom · Click any module
           </div>
         </div>
 
-        {/* Side Toggle Rack */}
+        {/* Right Side Daughterboard Toggle Rack */}
         <div className="p-4 flex flex-col justify-between bg-[rgb(var(--paper))]">
           <div>
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-g200">
@@ -833,12 +1136,12 @@ export function LastLinkPcb3D() {
                       u2: true,
                       j4: true,
                       u3: true,
-                      enclosure: false,
+                      enclosure: true,
                     })
                   }
                   className="px-2 py-1 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-mono text-[10px] cursor-pointer"
                 >
-                  All Modules
+                  Full Product
                 </button>
               </div>
             </div>
@@ -850,7 +1153,12 @@ export function LastLinkPcb3D() {
                 return (
                   <div
                     key={mod.key}
-                    onClick={() => setSelected(mod.key)}
+                    onClick={() => {
+                      setSelected(mod.key);
+                      if (mod.side !== 'CAD') {
+                        setBoardSide(mod.side === 'F.Cu' ? 'front' : 'back');
+                      }
+                    }}
                     className={`p-2 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isSel
                         ? 'border-ink bg-[rgb(var(--g50))]'
