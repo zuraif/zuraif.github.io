@@ -149,6 +149,103 @@ body {
   background-size: 24px 24px;
 }
 
+/* One-shot page-entry highlight sweep for primary external action (Digital Twin) */
+@keyframes cta-highlight-once {
+  0% {
+    background-size: 0% 100%;
+    border-color: var(--water-2);
+    color: rgb(var(--ink));
+  }
+  28% {
+    background-size: 100% 100%;
+    border-color: var(--water-2);
+    color: #ffffff;
+  }
+  65% {
+    background-size: 100% 100%;
+    border-color: var(--water-2);
+    color: #ffffff;
+  }
+  100% {
+    background-size: 0% 100%;
+    border-color: rgb(var(--ink));
+    color: rgb(var(--ink));
+  }
+}
+
+.cta-highlight-once {
+  background-image: linear-gradient(to right, var(--water-2), var(--water-2));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  animation: cta-highlight-once 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.25s 1 both;
+}
+
+.cta-highlight-once:hover,
+.cta-highlight-once:focus-visible {
+  background-image: linear-gradient(to right, rgb(var(--ink)), rgb(var(--ink)));
+  background-size: 100% 100%;
+  color: rgb(var(--paper));
+  border-color: rgb(var(--ink));
+  animation: none;
+}
+
+/* Penstroke monogram draw animation for header ZA mark */
+@keyframes za-penstroke {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.za-stroke {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 0;
+  animation: za-penstroke 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.za-stroke-delay {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 0;
+  animation: za-penstroke 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.group:hover .za-stroke {
+  animation: za-penstroke 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.group:hover .za-stroke-delay {
+  animation: za-penstroke 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+/* Crisp hover motion for utility & profile icons */
+.icon-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .icon-lift,
+a:hover .icon-lift,
+button:hover .icon-lift {
+  transform: translate(1px, -1px);
+}
+
+.icon-drop {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+a:hover .icon-drop,
+button:hover .icon-drop {
+  transform: translateY(1.5px);
+}
+
+.icon-send {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+button:hover .icon-send,
+a:hover .icon-send {
+  transform: translate(1.5px, -1px);
+}
+
 /* Left-to-Right Ink Sweep */
 .fill-sweep {
   background-image: linear-gradient(to right, rgb(var(--ink)), rgb(var(--ink)));

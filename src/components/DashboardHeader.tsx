@@ -1,4 +1,4 @@
-import { BookOpen, Cpu, Layers, Mail, Moon, Search, Sun } from 'lucide-react';
+import { BookOpen, Cpu, Layers, Moon, Search, Send, Sun } from 'lucide-react';
 import { PROFILE, PROJECTS, STACK_ROWS } from '../data/portfolio';
 import { toggleThemeWithTransition } from '../utils/theme';
 
@@ -6,15 +6,19 @@ export type TabId = 'overview' | 'projects' | 'stack';
 
 interface DashboardHeaderProps {
   activeTab: TabId;
+  messageActive?: boolean;
   onSelectTab: (tab: TabId) => void;
   onOpenSearch: () => void;
+  onOpenMessage: () => void;
   isDark: boolean;
 }
 
 export function DashboardHeader({
   activeTab,
+  messageActive = false,
   onSelectTab,
   onOpenSearch,
+  onOpenMessage,
   isDark,
 }: DashboardHeaderProps) {
   const totalTools = STACK_ROWS.reduce((acc, r) => acc + r.tokens.length, 0);
@@ -33,13 +37,34 @@ export function DashboardHeader({
           <button
             type="button"
             onClick={() => onSelectTab('overview')}
+            aria-label={`${PROFILE.name} portfolio home`}
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group"
           >
-            <img
-              src={`${import.meta.env.BASE_URL}zuraif.jpg`}
-              alt={PROFILE.name}
-              className="w-7 h-7 rounded-full object-cover object-[50%_15%] bg-white ring-1 ring-inset ring-[rgb(var(--g400))]/50"
-            />
+            <span className="w-7 h-7 border border-ink bg-[rgb(var(--paper))] flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 28 28"
+                className="w-6 h-6 text-[rgb(var(--ink))]"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.5 8.5 H12.5 L4.5 19.5 H12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  className="za-stroke"
+                />
+                <path
+                  d="M15.2 19.5 L19.4 8.5 L23.5 19.5 M16.9 15.6 H21.8"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  className="za-stroke-delay"
+                />
+              </svg>
+            </span>
             <span className="text-[14px] font-semibold tracking-[-0.01em] text-[rgb(var(--ink))] group-hover:underline">
               {PROFILE.handle}
             </span>
@@ -74,13 +99,19 @@ export function DashboardHeader({
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <a
-              href={`mailto:${PROFILE.email}`}
-              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 border border-ink fill-sweep micro-label shrink-0"
+            <button
+              type="button"
+              onClick={onOpenMessage}
+              aria-current={messageActive ? 'page' : undefined}
+              className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 border micro-label shrink-0 cursor-pointer transition-colors ${
+                messageActive
+                  ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                  : 'border-ink fill-sweep'
+              }`}
             >
-              <Mail className="w-3.5 h-3.5" />
-              <span>EMAIL</span>
-            </a>
+              <Send className="w-3.5 h-3.5 icon-send" />
+              <span>MESSAGE</span>
+            </button>
           </div>
         </div>
 

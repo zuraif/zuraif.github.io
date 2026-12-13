@@ -15,7 +15,7 @@ export function ProfilePanel() {
   };
 
   return (
-    <aside className="tally-reveal md:sticky md:top-[84px] self-start">
+    <aside className="tally-reveal md:sticky md:top-[116px] self-start">
       {/* Centered Portrait + Left-Aligned Identity */}
       <div className="flex md:flex-col items-center md:items-start gap-4 md:gap-0">
         <div
@@ -60,7 +60,7 @@ export function ProfilePanel() {
           rel="noreferrer"
           className="md:col-span-2 h-9 px-3 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 flex items-center justify-center gap-1.5 text-[12px] lg:text-[13px] font-medium transition-opacity"
         >
-          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <FileDown className="w-3.5 h-3.5 shrink-0 icon-drop" />
           <span>Download CV / Resume</span>
         </a>
 
@@ -71,7 +71,7 @@ export function ProfilePanel() {
           className="h-9 px-2.5 border border-g200 hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
         >
           <span>GitHub</span>
-          <ExternalLink className="w-3 h-3 shrink-0" />
+          <ExternalLink className="w-3 h-3 shrink-0 icon-lift" />
         </a>
 
         <a
@@ -81,7 +81,7 @@ export function ProfilePanel() {
           className="h-9 px-2.5 border border-g200 hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
         >
           <span>LinkedIn</span>
-          <ExternalLink className="w-3 h-3 shrink-0" />
+          <ExternalLink className="w-3 h-3 shrink-0 icon-lift" />
         </a>
       </div>
 
@@ -98,7 +98,7 @@ export function ProfilePanel() {
           className="flex items-center justify-between gap-2 text-left hover:text-[rgb(var(--ink))] cursor-pointer group min-w-0"
         >
           <span className="flex items-center gap-2 min-w-0">
-            <Mail className="w-4 h-4 text-[rgb(var(--g500))] shrink-0" />
+            <Mail className="w-4 h-4 text-[rgb(var(--g500))] group-hover:text-[rgb(var(--ink))] shrink-0 icon-send" />
             <span className="truncate group-hover:underline">{PROFILE.email}</span>
           </span>
           <span className="text-[11px] text-[rgb(var(--g500))] shrink-0 inline-flex items-center gap-1">

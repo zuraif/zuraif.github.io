@@ -34,11 +34,6 @@ stages:
     label: "02 / 3D PCB & ENCLOSURE"
     type: "pcb3d"
     hint: "INTERACTIVE KICAD STEP + MODULE STACK"
-  - id: "twin"
-    label: "03 / LIVE DIGITAL TWIN"
-    type: "iframe"
-    src: "https://sites.google.com/view/lastlinkdt/full-page-embed"
-    hint: "EMBEDDED RF SIMULATOR"
 architectureCards:
   - icon: "protocol"
     title: "Mesh & Binary Protocol"

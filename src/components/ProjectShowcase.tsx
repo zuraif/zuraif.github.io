@@ -150,13 +150,14 @@ export function ProjectShowcase({
               )}
               {project.liveUrl && (
                 <a
+                  key={`live-${project.slug}`}
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-g200 hover:border-ink fill-sweep text-[12px] font-medium whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink cta-highlight-once text-[12px] font-medium whitespace-nowrap transition-colors"
                 >
                   <span>Interactive Digital Twin</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 icon-lift" />
                 </a>
               )}
             </div>

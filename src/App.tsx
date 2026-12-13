@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CommandModal } from './components/CommandModal';
 import { DashboardHeader, type TabId } from './components/DashboardHeader';
+import { MessageView } from './components/MessageView';
 import { ProjectShowcase } from './components/ProjectShowcase';
 import { OverviewTab, ProjectsTab, StackTab } from './components/Views';
 import { PROFILE, PROJECTS, type StackToken } from './data/portfolio';
 import { getCurrentTheme } from './utils/theme';
 
-function parseHashState(): { tab: TabId; slug: string | null } {
+function parseHashState(): { tab: TabId; slug: string | null; message: boolean } {
   const raw = window.location.hash.replace(/^#/, '');
+  if (raw === '/message') return { tab: 'overview', slug: null, message: true };
   if (raw.startsWith('/projects/')) {
     const slug = raw.replace('/projects/', '').trim();
     if (PROJECTS.some((p) => p.slug === slug)) {
-      return { tab: 'projects', slug };
+      return { tab: 'projects', slug, message: false };
     }
   }
-  if (raw === '/projects') return { tab: 'projects', slug: null };
-  if (raw === '/stack') return { tab: 'stack', slug: null };
-  return { tab: 'overview', slug: null };
+  if (raw === '/projects') return { tab: 'projects', slug: null, message: false };
+  if (raw === '/stack') return { tab: 'stack', slug: null, message: false };
+  return { tab: 'overview', slug: null, message: false };
 }
 
 export function App() {
   const initial = parseHashState();
   const [activeTab, setActiveTab] = useState<TabId>(initial.tab);
   const [openProjectSlug, setOpenProjectSlug] = useState<string | null>(initial.slug);
+  const [messageOpen, setMessageOpen] = useState<boolean>(initial.message);
   const [tokenFilter, setTokenFilter] = useState<StackToken | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => getCurrentTheme() === 'dark');
@@ -32,6 +35,7 @@ export function App() {
   const selectTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
     setOpenProjectSlug(null);
+    setMessageOpen(false);
     if (tab !== 'projects') setTokenFilter(null);
     window.location.hash = tab === 'overview' ? '#/' : `#/${tab}`;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -40,6 +44,7 @@ export function App() {
   const openProject = useCallback((slug: string) => {
     const switchingProjects = isViewingProjectRef.current;
     setOpenProjectSlug(slug);
+    setMessageOpen(false);
     window.location.hash = `#/projects/${slug}`;
     window.scrollTo({
       top: 0,
@@ -47,9 +52,17 @@ export function App() {
     });
   }, []);
 
+  const openMessage = useCallback(() => {
+    setOpenProjectSlug(null);
+    setMessageOpen(true);
+    window.location.hash = '#/message';
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
   const handleFilterByToken = useCallback((token: StackToken) => {
     setTokenFilter(token);
     setOpenProjectSlug(null);
+    setMessageOpen(false);
     setActiveTab('projects');
     window.location.hash = '#/projects';
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -60,6 +73,7 @@ export function App() {
       const parsed = parseHashState();
       setActiveTab(parsed.tab);
       setOpenProjectSlug(parsed.slug);
+      setMessageOpen(parsed.message);
     };
     const onTheme = () => setIsDark(getCurrentTheme() === 'dark');
     const onKey = (e: KeyboardEvent) => {
@@ -87,13 +101,20 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-[rgb(var(--paper))] text-[rgb(var(--ink))]">
       <DashboardHeader
         activeTab={activeTab}
+        messageActive={messageOpen}
         onSelectTab={selectTab}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenMessage={openMessage}
         isDark={isDark}
       />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-16">
-        {activeProject ? (
+        {messageOpen ? (
+          <MessageView
+            onBack={() => selectTab(activeTab)}
+            modalOpen={searchOpen}
+          />
+        ) : activeProject ? (
           <ProjectShowcase
             project={activeProject}
             onBack={() => selectTab(activeTab)}
@@ -151,12 +172,6 @@ export function App() {
             >
               Stack &amp; Education
             </button>
-            <a href={PROFILE.github} target="_blank" rel="noreferrer" className="hover:text-[rgb(var(--ink))]">
-              GitHub
-            </a>
-            <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className="hover:text-[rgb(var(--ink))]">
-              LinkedIn
-            </a>
           </div>
         </footer>
       </main>
@@ -166,6 +181,7 @@ export function App() {
         onClose={() => setSearchOpen(false)}
         onOpenProject={openProject}
         onSelectTab={selectTab}
+        onOpenMessage={openMessage}
         onFilterByToken={handleFilterByToken}
         isDark={isDark}
       />

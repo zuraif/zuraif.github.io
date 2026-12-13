@@ -18,6 +18,7 @@ interface CommandModalProps {
   onClose: () => void;
   onOpenProject: (slug: string) => void;
   onSelectTab: (tab: TabId) => void;
+  onOpenMessage: () => void;
   onFilterByToken: (token: StackToken) => void;
   isDark: boolean;
 }
@@ -27,6 +28,7 @@ export function CommandModal({
   onClose,
   onOpenProject,
   onSelectTab,
+  onOpenMessage,
   onFilterByToken,
   isDark,
 }: CommandModalProps) {
@@ -110,6 +112,17 @@ export function CommandModal({
         },
       },
       {
+        id: 'act-message',
+        group: 'Action',
+        title: 'Message Zuraif',
+        subtitle: 'Open quick message composer (#/message)',
+        keywords: 'message contact email reach out inquiry',
+        run: () => {
+          onOpenMessage();
+          onClose();
+        },
+      },
+      {
         id: 'act-copy-email',
         group: 'Action',
         title: `Copy Email (${PROFILE.email})`,
@@ -126,7 +139,7 @@ export function CommandModal({
     ];
 
     return [...projectItems, ...expItems, ...actions, ...skillItems];
-  }, [isDark, onClose, onFilterByToken, onOpenProject, onSelectTab]);
+  }, [isDark, onClose, onFilterByToken, onOpenMessage, onOpenProject, onSelectTab]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
