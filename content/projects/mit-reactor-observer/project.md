@@ -35,4 +35,4 @@ decisions:
 ---
 
 ## System Context
-During an 8-month on-site research internship at **Manipal Institute of Technology (MIT)**, this framework monitored live physical states (`Tr`, `Tj`, `Ca`, `Cb`) across a lab-scale chemical reactor. Drop bench photos, DAQ plots, or Simulink residual traces into this folder (`content/projects/mit-reactor-observer/`) to attach them automatically.
+During an 8-month on-site research internship at **Manipal Institute of Technology (MIT)**, this framework monitored live physical states (`Tr`, `Tj`, `Ca`, `Cb`) across a lab-scale chemical reactor. Real-time sensor streams map through digital DAQ channels directly into the disturbance-decoupled observer to isolate process and actuator faults against live physical trajectories.

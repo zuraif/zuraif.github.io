@@ -307,9 +307,13 @@ export function ProjectsTab({
                   <span className="micro-label px-1.5 py-0.5 border border-g200 text-[rgb(var(--g500))]">
                     {p.dateLabel}
                   </span>
-                  {p.images.length > 0 && (
-                    <span className="micro-label px-1.5 py-0.5 border border-g200 text-[rgb(var(--ink))]">
-                      {p.images.length} IMG
+                  {p.stages.length > 0 ? (
+                    <span className="micro-label px-1.5 py-0.5 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
+                      {p.stages.length} STAGE{p.stages.length > 1 ? 'S' : ''}
+                    </span>
+                  ) : (
+                    <span className="micro-label px-1.5 py-0.5 border border-g200 bg-[rgb(var(--g50))] text-[rgb(var(--g500))]">
+                      ASSETS QUEUED
                     </span>
                   )}
                 </div>

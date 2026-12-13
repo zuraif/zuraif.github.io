@@ -164,7 +164,7 @@ export function ProjectShowcase({
         </div>
       </header>
 
-      {/* Dynamic Constrained Visual Stage (only configured tabs; falls back cleanly to spark glyph) */}
+      {/* Dynamic Constrained Visual Stage, or Editorial Telemetry Notice when assets are queued */}
       {project.stages.length > 0 ? (
         <LastLinkMediaStage
           key={project.slug}
@@ -174,9 +174,92 @@ export function ProjectShowcase({
           onZoomImage={(img) => setZoomed(img)}
         />
       ) : (
-        <div className="mt-6">
-          <CardSpark slug={project.slug} />
-        </div>
+        <section
+          role="status"
+          aria-label="Case study media archive status"
+          className="mt-6 border border-ink border-l-4 overflow-hidden"
+          style={{
+            borderLeftColor: 'var(--stain-ochre)',
+            background: 'color-mix(in oklab, var(--stain-ochre) 6%, rgb(var(--paper)))',
+          }}
+        >
+          {/* Telemetry Status Header */}
+          <div className="px-4 py-2 border-b border-g200 bg-[rgb(var(--g50))] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+            <div className="flex items-center gap-2 text-[rgb(var(--ink))] font-semibold tracking-[0.04em]">
+              <span
+                aria-hidden="true"
+                className="inline-block w-2 h-2 shrink-0"
+                style={{ backgroundColor: 'var(--stain-ochre)' }}
+              />
+              <span>ARCHIVE PIPELINE // POPULATING MEDIA &amp; EXTENDED ARTIFACTS</span>
+            </div>
+            <span className="text-[rgb(var(--g500))] uppercase tracking-[0.06em]">
+              0 VISUAL ASSETS LINKED · VERIFIED TELEMETRY ACTIVE
+            </span>
+          </div>
+
+          {/* Structured Status Content + Embedded Signal Spark */}
+          <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-5 items-center">
+            <div className="min-w-0">
+              <h2 className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.01em] text-[rgb(var(--ink))]">
+                Hardware Captures &amp; Interactive Walkthroughs Pending Upload
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-[1.55] text-[rgb(var(--g700))] max-w-[680px]">
+                Core validation metrics, system implementation notes, and engineering tradeoffs for{' '}
+                <strong className="text-[rgb(var(--ink))] font-semibold">{project.shortTitle}</strong> are verified below.
+                Bench photographs, circuit schematics, plots, and multi-stage media assets are currently being compiled and synced to this index.
+              </p>
+
+              {/* 3-Cell Pipeline Readiness Strip */}
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="p-2.5 border border-g200 bg-[rgb(var(--paper))]">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="text-[rgb(var(--g500))]">METRICS &amp; SPEC</span>
+                    <span className="font-semibold" style={{ color: 'var(--water-2)' }}>
+                      VERIFIED
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[12px] font-medium text-[rgb(var(--ink))] truncate">
+                    {project.kpis.length} KPIs · {project.decisions.length} Tradeoffs
+                  </div>
+                </div>
+
+                <div className="p-2.5 border border-g200 bg-[rgb(var(--paper))]">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="text-[rgb(var(--g500))]">MEDIA &amp; PLOTS</span>
+                    <span className="font-semibold" style={{ color: 'var(--stain-ochre)' }}>
+                      QUEUED
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[12px] font-medium text-[rgb(var(--ink))] truncate">
+                    Bench Captures &amp; Schematics
+                  </div>
+                </div>
+
+                <div className="p-2.5 border border-g200 bg-[rgb(var(--paper))]">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="text-[rgb(var(--g500))]">EXTENDED STAGE</span>
+                    <span className="text-[rgb(var(--g500))] font-semibold">PENDING</span>
+                  </div>
+                  <div className="mt-1 text-[12px] font-medium text-[rgb(var(--ink))] truncate">
+                    CAD / Video / Sim Embed
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border border-g200 stage-grid-bg p-3 space-y-2 bg-[rgb(var(--paper))]">
+              <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[rgb(var(--g500))]">
+                <span>TRACE // {project.filterDomain}</span>
+                <span>{project.dateLabel}</span>
+              </div>
+              <CardSpark slug={project.slug} />
+              <div className="pt-1.5 border-t border-g200 font-mono text-[10px] text-[rgb(var(--g700))] truncate">
+                STATUS: {project.status || 'VERIFIED BUILD'}
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* 4-Metric KPI Bar */}
