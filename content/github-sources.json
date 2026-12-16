@@ -4,6 +4,6 @@
     "repo": "zuraif/LASTLINK",
     "branch": "main",
     "syncMarkdown": false,
-    "imageFolders": ["", "portfolio", "docs", "images", "assets", "exports"]
+    "imageFolders": ["", "portfolio", "docs", "docs/images", "images", "assets", "exports"]
   }
 ]

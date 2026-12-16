@@ -16,7 +16,7 @@ interface FlagshipHeroProps {
 export function FlagshipHero({ onOpenProject, onSelectTab }: FlagshipHeroProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
-  const heroImgSrc = `${import.meta.env.BASE_URL}assets/lastlink/iso_shaded_assembly.png`;
+  const heroImgSrc = `${import.meta.env.BASE_URL}assets/lastlink/lastlink_enclosure_assembled.png`;
 
   return (
     <section
@@ -91,7 +91,7 @@ export function FlagshipHero({ onOpenProject, onSelectTab }: FlagshipHeroProps) 
               )}
               <img
                 src={heroImgSrc}
-                alt="LastLink Shield v5.0 isometric hardware assembly render"
+                alt="LastLink assembled enclosure render"
                 onLoad={() => setImgLoaded(true)}
                 onError={() => setImgFailed(true)}
                 className={`relative z-10 w-full max-h-[260px] object-contain transition-all duration-300 group-hover:scale-[1.03] ${

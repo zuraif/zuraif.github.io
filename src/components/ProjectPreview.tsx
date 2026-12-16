@@ -21,7 +21,7 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
   const staticImage =
     project.images[0]?.src ??
     (project.slug === 'lastlink-lora-mesh'
-      ? `${import.meta.env.BASE_URL}assets/lastlink/iso_shaded_assembly.png`
+      ? `${import.meta.env.BASE_URL}assets/lastlink/lastlink_enclosure_assembled.png`
       : null);
 
   const useCanvas = !staticImage || imgFailed;
