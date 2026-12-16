@@ -4,24 +4,117 @@ import { ArrowRight } from 'lucide-react';
 interface PacketField {
   offset: number;
   name: string;
+  cType: string;
   bytes: number;
+  title: string;
   desc: string;
 }
 
 const PACKET_FIELDS: PacketField[] = [
-  { offset: 0, name: 'type', bytes: 1, desc: 'Frame kind (SOS alert, beacon, or text)' },
-  { offset: 1, name: 'srcId', bytes: 2, desc: '16-bit hardware node ID' },
-  { offset: 3, name: 'srcName[7]', bytes: 7, desc: 'Operator callsign (7 chars)' },
-  { offset: 10, name: 'dstId', bytes: 2, desc: 'Target ID (0xFFFF = broadcast)' },
-  { offset: 12, name: 'msgId', bytes: 2, desc: 'Sequence ID (32-slot dedup ring)' },
-  { offset: 14, name: 'origTtl', bytes: 1, desc: 'Initial hop budget (1..5)' },
-  { offset: 15, name: 'ttl', bytes: 1, desc: 'Remaining relay hops' },
-  { offset: 16, name: 'code', bytes: 1, desc: 'Emergency triage code' },
-  { offset: 17, name: 'hasGps', bytes: 1, desc: 'GPS fix validity flag' },
-  { offset: 18, name: 'latE7', bytes: 4, desc: 'Latitude × 10⁷ (~1.1 cm)' },
-  { offset: 22, name: 'lonE7', bytes: 4, desc: 'Longitude × 10⁷ (~1.1 cm)' },
-  { offset: 26, name: 'text[17]', bytes: 17, desc: 'Operator note / SOS payload' },
-  { offset: 42, name: 'authTag', bytes: 2, desc: '16-bit keyed FNV-1a MAC (0xA55A9C39)' },
+  {
+    offset: 0,
+    name: 'type',
+    cType: 'uint8_t',
+    bytes: 1,
+    title: 'Packet Type Flag',
+    desc: 'Identifies the over-the-air frame kind (SOS emergency alert, periodic location beacon, text message, or ACK) so every receiver routes it straight into the right firmware handler.',
+  },
+  {
+    offset: 1,
+    name: 'srcId',
+    cType: 'uint16_t',
+    bytes: 2,
+    title: 'Origin Node Hardware ID',
+    desc: 'Unique 16-bit identifier derived from the ESP32 MAC/chip ID, allowing up to 65,535 distinct handhelds without needing central registration.',
+  },
+  {
+    offset: 3,
+    name: 'srcName[7]',
+    cType: 'char[7]',
+    bytes: 7,
+    title: 'Sender Callsign / Alias',
+    desc: 'Fixed 7-byte ASCII callsign shown directly on the 0.96" OLED and SoftAP triage map so responders can identify who sent an alert offline.',
+  },
+  {
+    offset: 10,
+    name: 'dstId',
+    cType: 'uint16_t',
+    bytes: 2,
+    title: 'Destination Node ID',
+    desc: 'Targets a specific peer node ID for direct dispatches, or 0xFFFF to broadcast an emergency alert across the entire active mesh.',
+  },
+  {
+    offset: 12,
+    name: 'msgId',
+    cType: 'uint16_t',
+    bytes: 2,
+    title: 'Duplicate-Suppression Sequence ID',
+    desc: 'Monotonic packet counter paired with srcId inside each node’s 32-entry ring buffer so relays drop already-seen floods and never loop packets endlessly.',
+  },
+  {
+    offset: 14,
+    name: 'origTtl',
+    cType: 'uint8_t',
+    bytes: 1,
+    title: 'Original Time-to-Live (Hop Budget)',
+    desc: 'Stores the starting hop limit (1..5) assigned at the originating node; comparing origTtl − ttl reveals how many mesh hops the packet traveled.',
+  },
+  {
+    offset: 15,
+    name: 'ttl',
+    cType: 'uint8_t',
+    bytes: 1,
+    title: 'Remaining Hop Counter',
+    desc: 'Decremented by 1 on each relay. Once ttl reaches 0, nodes accept the packet locally without rebroadcasting it to keep airtime congestion bounded.',
+  },
+  {
+    offset: 16,
+    name: 'code',
+    cType: 'uint8_t',
+    bytes: 1,
+    title: 'Triage / Emergency Status Code',
+    desc: 'Compact 1-byte enum encoding severity or preset quick-alerts (Medical, Trapped, Supply, All Clear) without wasting airtime on long strings.',
+  },
+  {
+    offset: 17,
+    name: 'hasGps',
+    cType: 'uint8_t',
+    bytes: 1,
+    title: 'GNSS Fix Validity Flag',
+    desc: 'Indicates whether the u-blox NEO-6M held a valid satellite fix at transmit time so the triage map distinguishes live coordinates from stale/no-fix beacons.',
+  },
+  {
+    offset: 18,
+    name: 'latE7',
+    cType: 'int32_t',
+    bytes: 4,
+    title: 'Fixed-Point Latitude (× 10⁷)',
+    desc: 'Packs decimal degrees scaled by 10,000,000 into a 32-bit signed integer — preserving ~1.1 cm spatial precision while avoiding floating-point serialization bloat.',
+  },
+  {
+    offset: 22,
+    name: 'lonE7',
+    cType: 'int32_t',
+    bytes: 4,
+    title: 'Fixed-Point Longitude (× 10⁷)',
+    desc: 'Fixed-point scaled longitude matching latE7; decoded directly on the receiving node’s offline SoftAP web map into exact pin coordinates.',
+  },
+  {
+    offset: 26,
+    name: 'text[17]',
+    cType: 'char[17]',
+    bytes: 17,
+    title: 'Compact Operator Note',
+    desc: 'Fixed 17-byte field note buffer keeping total frame size locked at 44 bytes for deterministic SX1278 LoRa symbol airtime.',
+  },
+  {
+    offset: 42,
+    name: 'authTag',
+    cType: 'uint16_t',
+    bytes: 2,
+    title: 'Keyed FNV-1a Message Authentication Code',
+    desc: '16-bit keyed FNV-1a tag computed over bytes 0..41 using MESH_SECRET (0xA55A9C39). Receivers verify this tag before relaying or displaying to reject RF noise and spoofed frames.',
+  },
 ];
 
 const FLOW_STEPS = [
@@ -120,14 +213,22 @@ export function LastLinkArchitectureSection() {
             })}
           </div>
 
-          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-            <div className="font-mono text-[12px]">
-              <strong className="text-[rgb(var(--ink))]">{selected.name}</strong>{' '}
-              <span className="text-[rgb(var(--g500))]">
-                (Offset {selected.offset}, {selected.bytes} {selected.bytes === 1 ? 'byte' : 'bytes'})
+          <div className="px-4 py-3.5 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
+                <strong className="text-[rgb(var(--ink))]">{selected.name}</strong>
+                <span className="px-1.5 py-0.5 rounded border border-g200 bg-[rgb(var(--g50))] text-[10.5px] text-[rgb(var(--g700))]">
+                  {selected.cType}
+                </span>
+                <span className="text-[rgb(var(--g500))]">
+                  Offset {selected.offset}..{selected.offset + selected.bytes - 1} ({selected.bytes} {selected.bytes === 1 ? 'byte' : 'bytes'})
+                </span>
+              </div>
+              <span className="text-[12px] font-semibold text-[rgb(var(--ink))]">
+                {selected.title}
               </span>
             </div>
-            <div className="text-[rgb(var(--g700))]">{selected.desc}</div>
+            <p className="text-[13px] leading-[1.6] text-[rgb(var(--g700))]">{selected.desc}</p>
           </div>
         </div>
       </div>
