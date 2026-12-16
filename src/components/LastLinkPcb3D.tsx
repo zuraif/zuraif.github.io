@@ -398,8 +398,10 @@ export function LastLinkPcb3D() {
     if (!container) return;
 
     let cancelled = false;
+    const isDark = document.documentElement.classList.contains('dark');
+    const studioBg = isDark ? 0x111318 : 0xf4f6f9;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xb89372);
+    scene.background = new THREE.Color(studioBg);
 
     const w = container.clientWidth || 640;
     const h = container.clientHeight || 500;
@@ -418,7 +420,7 @@ export function LastLinkPcb3D() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -434,10 +436,10 @@ export function LastLinkPcb3D() {
       setActivePreset(null);
     });
 
-    // Soft Diffused Studio Daylight
-    scene.add(new THREE.HemisphereLight(0xfffdf8, 0x9c7656, 1.4));
+    // Clean Product Studio Lighting (crisp rim highlights on matte black PCB & clear acrylic)
+    scene.add(new THREE.HemisphereLight(0xffffff, isDark ? 0x222630 : 0xd8dee9, 1.55));
 
-    const sunKey = new THREE.DirectionalLight(0xfffaf2, 1.7);
+    const sunKey = new THREE.DirectionalLight(0xffffff, 1.85);
     sunKey.position.set(-75, 165, 85);
     sunKey.castShadow = true;
     sunKey.shadow.mapSize.width = 2048;
@@ -453,16 +455,16 @@ export function LastLinkPcb3D() {
     sunKey.shadow.radius = 3.5;
     scene.add(sunKey);
 
-    const softFill = new THREE.DirectionalLight(0xeef6ff, 0.55);
+    const softFill = new THREE.DirectionalLight(0xdbeafe, 0.75);
     softFill.position.set(110, 90, -80);
     scene.add(softFill);
 
-    // Clean, seamless studio surface (zero clutter props)
+    // Clean seamless studio floor
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(800, 800),
       new THREE.MeshStandardMaterial({
-        color: 0xb89372,
-        roughness: 0.92,
+        color: studioBg,
+        roughness: 0.94,
         metalness: 0.02,
       })
     );
@@ -710,19 +712,25 @@ export function LastLinkPcb3D() {
     const lidShape = createBoardShape(69.2, 122.2, 6.2);
     const lidGeo = new THREE.ExtrudeGeometry(lidShape, {
       depth: 3,
-      bevelEnabled: false,
+      bevelEnabled: true,
+      bevelThickness: 0.35,
+      bevelSize: 0.35,
+      bevelSegments: 2,
       curveSegments: 16,
     });
     lidGeo.translate(0, 0, 8.6);
     encGroup.add(
       new THREE.Mesh(
         lidGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0xf8fafc,
+        new THREE.MeshPhysicalMaterial({
+          color: 0xe2e8f0,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.28,
           roughness: 0.08,
-          metalness: 0.1,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06,
+          ior: 1.49,
           depthWrite: false,
         })
       )
@@ -792,6 +800,17 @@ export function LastLinkPcb3D() {
     }
     window.addEventListener('resize', onResize);
 
+    const onTriggerEnclosure = () => {
+      setExplode(0);
+      setActiveModules((prev) => ({
+        ...prev,
+        enclosure: !prev.enclosure,
+      }));
+      setSelected('enclosure');
+      setPreset('desk');
+    };
+    window.addEventListener('lastlink:toggle-enclosure', onTriggerEnclosure);
+
     const tmpVec = new THREE.Vector3();
     let rafId = 0;
     let lastTime = performance.now();
@@ -825,9 +844,17 @@ export function LastLinkPcb3D() {
         g.visible = t > 0.02;
         if (!g.visible) continue;
 
-        const lift = (1 - t) * 26 * meta.dir;
-        const explodeShift = meta.key === 'enclosure' ? 0 : meta.dir * expOffset;
-        g.position.z = meta.seatedZ + lift + explodeShift;
+        if (meta.key === 'enclosure') {
+          // Side-explode animation: enclosure slides in smoothly along X to close over the bare PCB
+          const sideShift = (1 - t) * 58 + expOffset * 1.4;
+          g.position.x = sideShift;
+          g.position.z = meta.seatedZ;
+        } else {
+          const lift = (1 - t) * 26 * meta.dir;
+          const explodeShift = meta.dir * expOffset;
+          g.position.x = 0;
+          g.position.z = meta.seatedZ + lift + explodeShift;
+        }
       }
 
       controls.update();
@@ -871,6 +898,7 @@ export function LastLinkPcb3D() {
       cancelAnimationFrame(rafId);
       ro?.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('lastlink:toggle-enclosure', onTriggerEnclosure);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
@@ -972,7 +1000,7 @@ export function LastLinkPcb3D() {
 
       {/* Main Clean Studio 3D Stage + Right Daughterboard Toggle Rack */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px]">
-        <div className="relative h-[clamp(300px,46vh,450px)] bg-[#b89372] border-b lg:border-b-0 lg:border-r border-g200 overflow-hidden">
+        <div className="relative h-[clamp(300px,46vh,450px)] bg-[rgb(var(--g50))] border-b lg:border-b-0 lg:border-r border-g200 overflow-hidden">
           <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
           {/* Floating ESP-Mosaico Style Pointer Callout Bubble */}
@@ -997,7 +1025,7 @@ export function LastLinkPcb3D() {
           </div>
 
           {!stepLoaded && !stepError && !webglError && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#b89372]/85 font-mono text-[12px] text-white">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[rgb(var(--g50))]/90 font-mono text-[12px] text-[rgb(var(--ink))]">
               Loading KiCad Shield v5.0 STEP geometry...
             </div>
           )}
@@ -1051,20 +1079,14 @@ export function LastLinkPcb3D() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setActiveModules({
-                      j3: true,
-                      gps_patch: true,
-                      u1: true,
-                      u2: true,
-                      j4: true,
-                      u3: true,
-                      enclosure: false,
-                    })
-                  }
-                  className="px-2 py-1 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-mono text-[10px] cursor-pointer"
+                  onClick={() => toggleModule('enclosure')}
+                  className={`px-2 py-1 border font-mono text-[10px] cursor-pointer ${
+                    activeModules.enclosure
+                      ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
+                      : 'border-g200 hover:border-ink'
+                  }`}
                 >
-                  All Modules
+                  {activeModules.enclosure ? 'Enclosure: ON' : 'Enclosure: OFF'}
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import type { ProjectImage, StoryStep } from '../utils/contentLoader';
 interface StoryWalkthroughProps {
   steps: StoryStep[];
   onZoomImage?: (img: ProjectImage) => void;
+  onLaunchEnclosure3D?: () => void;
 }
 
 function resolveStepImg(raw?: string): string {
@@ -18,7 +19,11 @@ function resolveStepImg(raw?: string): string {
  * Keeps copy scannable (2-3 essential sentences per step) paired with HD imagery,
  * and shows a clean drop-path card if a custom visual hasn't been added yet.
  */
-export function StoryWalkthrough({ steps, onZoomImage }: StoryWalkthroughProps) {
+export function StoryWalkthrough({
+  steps,
+  onZoomImage,
+  onLaunchEnclosure3D,
+}: StoryWalkthroughProps) {
   const [missingImgs, setMissingImgs] = useState<Record<string, boolean>>({});
 
   if (steps.length === 0) return null;
@@ -63,6 +68,17 @@ export function StoryWalkthrough({ steps, onZoomImage }: StoryWalkthroughProps) 
                 <p className="mt-2.5 text-[14px] leading-[1.65] text-[rgb(var(--g700))]">
                   {item.summary}
                 </p>
+                {onLaunchEnclosure3D && item.step === 'STEP 02' && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={onLaunchEnclosure3D}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-ink bg-[rgb(var(--surface))] fill-sweep font-mono text-[11px] font-medium cursor-pointer"
+                    >
+                      <span>Toggle Side-Closing Enclosure in 3D ↑</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* HD Visual Slot */}

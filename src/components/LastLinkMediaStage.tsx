@@ -43,6 +43,20 @@ export function LastLinkMediaStage({
     }
   }, [stages, activeId]);
 
+  useEffect(() => {
+    const onOpen3d = () => {
+      const pcbTab = stages.find((s) => s.type === 'pcb3d');
+      if (pcbTab) {
+        setActiveId(pcbTab.id);
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('lastlink:toggle-enclosure'));
+        }, 120);
+      }
+    };
+    window.addEventListener('lastlink:open-3d-enclosure', onOpen3d);
+    return () => window.removeEventListener('lastlink:open-3d-enclosure', onOpen3d);
+  }, [stages]);
+
   if (stages.length === 0) return null;
 
   const activeStage = stages.find((s) => s.id === activeId) ?? stages[0];

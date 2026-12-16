@@ -284,6 +284,14 @@ export function ProjectShowcase({
         <StoryWalkthrough
           steps={project.storySteps}
           onZoomImage={(img) => setZoomed(img)}
+          onLaunchEnclosure3D={
+            project.stages.some((s) => s.type === 'pcb3d')
+              ? () => {
+                  window.scrollTo({ top: 140, behavior: 'smooth' });
+                  window.dispatchEvent(new CustomEvent('lastlink:open-3d-enclosure'));
+                }
+              : undefined
+          }
         />
       ) : hasCards ? (
         <ArchitectureGrid cards={project.architectureCards} />
