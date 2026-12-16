@@ -73,6 +73,10 @@ export function ProjectShowcase({
       usedSrcs.add(st.image);
       usedNames.add(getBasename(st.image));
     }
+    for (const sl of st.slides ?? []) {
+      usedSrcs.add(sl.src);
+      usedNames.add(getBasename(sl.src));
+    }
   }
   const extraImages = project.images.filter(
     (img) => !usedSrcs.has(img.src) && !usedNames.has(img.filename.toLowerCase())

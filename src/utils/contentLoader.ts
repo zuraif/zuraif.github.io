@@ -34,6 +34,9 @@ export interface StoryMediaSlide {
   label: string;
   src: string;
   caption?: string;
+  title?: string;
+  summary?: string;
+  points?: string[];
 }
 
 export interface StoryStep {
@@ -364,12 +367,17 @@ export function loadProjectsFromContent(): LoadedProject[] {
         for (let k = 1; k <= 4; k++) {
           const rawSlide = s[`slide${k}`];
           if (!rawSlide) continue;
-          const [label, src, caption] = rawSlide.split('|').map((part) => part.trim());
+          const [label, src, caption, sTitle, sSummary, ...sPoints] = rawSlide
+            .split('|')
+            .map((part) => part.trim());
           if (label && src) {
             slides.push({
               label,
               src: resolveAssetSrc(src),
               caption: caption || label,
+              title: sTitle || undefined,
+              summary: sSummary || undefined,
+              points: sPoints.filter(Boolean),
             });
           }
         }
