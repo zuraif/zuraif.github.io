@@ -8,10 +8,10 @@ import {
   type ProjectDomain,
   type StackToken,
 } from '../data/portfolio';
-import { CardSpark } from './CardSpark';
 import type { TabId } from './DashboardHeader';
 import { FlagshipHero } from './FlagshipHero';
 import { ProfilePanel } from './ProfilePanel';
+import { ProjectPreview } from './ProjectPreview';
 
 const DOMAIN_FILTERS: ProjectDomain[] = [
   'ALL',
@@ -35,7 +35,9 @@ export function OverviewTab({
   onOpenProject: (slug: string) => void;
   onSelectTab: (tab: TabId) => void;
 }) {
-  const pinnedProjects = PROJECTS.filter((p) => p.pinned);
+  const pinnedProjects = PROJECTS.filter(
+    (p) => p.pinned && p.slug !== 'lastlink-lora-mesh'
+  );
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-[232px_1fr] lg:grid-cols-[264px_1fr] xl:grid-cols-[280px_1fr] gap-7 lg:gap-10 items-start">
@@ -47,11 +49,11 @@ export function OverviewTab({
         {/* Flagship Hardware Spotlight Hero */}
         <FlagshipHero onOpenProject={onOpenProject} onSelectTab={onSelectTab} />
 
-        {/* Pinned Engineering Systems (2x2 with animated CardSpark traces) */}
+        {/* Selected Engineering Work (3 non-flagship builds so LastLink doesn't repeat below FlagshipHero) */}
         <section className="tally-reveal" style={{ animationDelay: '80ms' }}>
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
-              Pinned Systems
+              Selected Engineering Work
             </h2>
             <button
               type="button"
@@ -62,7 +64,7 @@ export function OverviewTab({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {pinnedProjects.map((project, idx) => (
               <button
                 key={project.slug}
@@ -84,17 +86,7 @@ export function OverviewTab({
                   </h3>
 
                   <div className="mt-3">
-                    {project.images.length > 0 ? (
-                      <div className="border border-g200 h-24 overflow-hidden bg-[rgb(var(--g50))]">
-                        <img
-                          src={project.images[0].src}
-                          alt={project.images[0].caption}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                        />
-                      </div>
-                    ) : (
-                      <CardSpark slug={project.slug} />
-                    )}
+                    <ProjectPreview project={project} />
                   </div>
 
                   <p className="mt-2.5 text-[13px] leading-[1.4] text-[rgb(var(--g700))]">
@@ -334,7 +326,7 @@ export function ProjectsTab({
                 </div>
               </div>
 
-              <CardSpark slug={p.slug} />
+              <ProjectPreview project={p} compact />
 
               <button
                 type="button"

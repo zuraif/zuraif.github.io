@@ -6,6 +6,7 @@ import { ArchitectureGrid } from './ArchitectureGrid';
 import { CardSpark } from './CardSpark';
 import { LastLinkMediaStage } from './LastLinkMediaStage';
 import { MarkdownBlock, renderInline } from './MarkdownBlock';
+import { StoryWalkthrough } from './StoryWalkthrough';
 
 interface ProjectShowcaseProps {
   project: LoadedProject;
@@ -50,11 +51,12 @@ export function ProjectShowcase({
   const nextProject = idx >= 0 && idx < PROJECTS.length - 1 ? PROJECTS[idx + 1] : null;
 
   const hasCards = project.architectureCards.length > 0;
+  const hasStory = project.storySteps.length > 0;
   const stageSrcSet = new Set(project.stages.map((s) => s.src).filter(Boolean));
   const extraImages = project.images.filter((img) => !stageSrcSet.has(img.src));
 
   const hasAccordionContent =
-    Boolean(project.methodologyNote) || project.decisions.length > 0;
+    Boolean(project.methodologyNote) || project.decisions.length > 0 || (hasStory && hasCards);
 
   return (
     <article className="tally-reveal">
@@ -277,8 +279,13 @@ export function ProjectShowcase({
         </div>
       )}
 
-      {/* 3-Column Visual Architecture Grid or Implementation Prose */}
-      {hasCards ? (
+      {/* Step-by-Step Story Walkthrough (preferred over dense bullet walls when configured) */}
+      {hasStory ? (
+        <StoryWalkthrough
+          steps={project.storySteps}
+          onZoomImage={(img) => setZoomed(img)}
+        />
+      ) : hasCards ? (
         <ArchitectureGrid cards={project.architectureCards} />
       ) : (
         <div className="mt-7 space-y-5">
@@ -354,6 +361,15 @@ export function ProjectShowcase({
           </summary>
 
           <div className="px-4 pb-5 pt-4 border-t border-g200 bg-[rgb(var(--paper))] space-y-6">
+            {hasStory && hasCards && (
+              <div>
+                <h3 className="text-[15px] font-semibold tracking-[-0.01em] mb-1">
+                  Subsystem Breakdown
+                </h3>
+                <ArchitectureGrid cards={project.architectureCards} />
+              </div>
+            )}
+
             {project.methodologyNote && (
               <div className="p-4 border border-g200 bg-[rgb(var(--g50))]">
                 <div className="micro-label text-[rgb(var(--g500))]">

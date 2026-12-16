@@ -30,12 +30,21 @@ export interface ProjectStage {
   hint?: string;
 }
 
+export interface StoryStep {
+  step: string;
+  title: string;
+  summary: string;
+  image?: string;
+  caption?: string;
+}
+
 export interface LoadedProject extends ProjectEntry {
   order: number;
   repoUrl?: string;
   liveUrl?: string;
   media: ProjectMedia[];
   stages: ProjectStage[];
+  storySteps: StoryStep[];
   architectureCards: ArchitectureCard[];
   bodyMarkdown: string;
   images: ProjectImage[];
@@ -76,7 +85,7 @@ function stripQuotes(val: string): string {
   return s;
 }
 
-const OBJECT_ARRAY_KEYS = new Set(['kpis', 'decisions', 'media', 'stages', 'architectureCards']);
+const OBJECT_ARRAY_KEYS = new Set(['kpis', 'decisions', 'media', 'stages', 'storySteps', 'architectureCards']);
 
 /**
  * Lightweight, browser-safe frontmatter parser tailored for project.md files.
@@ -337,6 +346,19 @@ export function loadProjectsFromContent(): LoadedProject[] {
       stages = [];
     }
 
+    const rawStory = Array.isArray(meta.storySteps)
+      ? (meta.storySteps as Record<string, string>[])
+      : [];
+    const storySteps: StoryStep[] = rawStory
+      .filter((s) => s && s.title && s.summary)
+      .map((s, i) => ({
+        step: s.step || `STEP ${String(i + 1).padStart(2, '0')}`,
+        title: s.title,
+        summary: s.summary,
+        image: s.image ? resolveAssetSrc(s.image) : undefined,
+        caption: s.caption || undefined,
+      }));
+
     loaded.push({
       slug,
       order: typeof meta.order === 'number' ? meta.order : 99,
@@ -368,6 +390,7 @@ export function loadProjectsFromContent(): LoadedProject[] {
         : [],
       media,
       stages,
+      storySteps,
       architectureCards,
       bodyMarkdown: body,
       images,
