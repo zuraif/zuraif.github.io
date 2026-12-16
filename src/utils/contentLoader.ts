@@ -34,6 +34,7 @@ export interface StoryStep {
   step: string;
   title: string;
   summary: string;
+  points?: string[];
   image?: string;
   caption?: string;
 }
@@ -355,6 +356,7 @@ export function loadProjectsFromContent(): LoadedProject[] {
         step: s.step || `STEP ${String(i + 1).padStart(2, '0')}`,
         title: s.title,
         summary: s.summary,
+        points: [s.point1, s.point2, s.point3].filter((p): p is string => Boolean(p && p.trim())),
         image: s.image ? resolveAssetSrc(s.image) : undefined,
         caption: s.caption || undefined,
       }));

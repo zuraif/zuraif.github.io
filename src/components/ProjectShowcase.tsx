@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, X, ZoomIn } from 'lucide-react';
 import { PROJECTS } from '../data/portfolio';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
@@ -52,8 +53,29 @@ export function ProjectShowcase({
 
   const hasCards = project.architectureCards.length > 0;
   const hasStory = project.storySteps.length > 0;
-  const stageSrcSet = new Set(project.stages.map((s) => s.src).filter(Boolean));
-  const extraImages = project.images.filter((img) => !stageSrcSet.has(img.src));
+
+  const getBasename = (raw?: string) => {
+    if (!raw) return '';
+    return raw.split('/').pop()?.split('?')[0]?.toLowerCase() ?? '';
+  };
+
+  const usedSrcs = new Set<string>();
+  const usedNames = new Set<string>();
+  for (const s of project.stages) {
+    if (s.src) {
+      usedSrcs.add(s.src);
+      usedNames.add(getBasename(s.src));
+    }
+  }
+  for (const st of project.storySteps) {
+    if (st.image) {
+      usedSrcs.add(st.image);
+      usedNames.add(getBasename(st.image));
+    }
+  }
+  const extraImages = project.images.filter(
+    (img) => !usedSrcs.has(img.src) && !usedNames.has(img.filename.toLowerCase())
+  );
 
   const hasAccordionContent =
     Boolean(project.methodologyNote) || project.decisions.length > 0 || (hasStory && hasCards);
@@ -485,40 +507,43 @@ export function ProjectShowcase({
         </button>
       </nav>
 
-      {/* Image Lightbox */}
-      {zoomed && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={zoomed.caption}
-          className="fixed inset-0 z-[60] bg-black/85 flex flex-col items-center justify-center p-4"
-          onClick={() => setZoomed(null)}
-        >
+      {/* Viewport-Fixed Image Lightbox via Portal (never clipped by parent CSS transforms) */}
+      {zoomed &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="max-w-[960px] w-full border border-white/20 bg-[rgb(var(--paper))] text-[rgb(var(--ink))]"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={zoomed.caption}
+            className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+            onClick={() => setZoomed(null)}
           >
-            <div className="px-4 py-2.5 border-b border-g200 flex items-center justify-between gap-4">
-              <span className="text-[13px] font-medium truncate">{zoomed.caption}</span>
-              <button
-                type="button"
-                onClick={() => setZoomed(null)}
-                className="inline-flex items-center gap-1 px-2 py-1 border border-g200 hover:border-ink text-[12px] cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Close</span>
-              </button>
+            <div
+              className="max-w-[1040px] w-full rounded-xl border border-white/20 bg-[rgb(var(--surface))] text-[rgb(var(--ink))] shadow-[var(--shadow-md)] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3 border-b border-g200 flex items-center justify-between gap-4">
+                <span className="text-[13px] font-medium truncate">{zoomed.caption}</span>
+                <button
+                  type="button"
+                  onClick={() => setZoomed(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-g200 hover:border-ink text-[12px] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Close</span>
+                </button>
+              </div>
+              <div className="p-3 sm:p-5 bg-[rgb(var(--g50))] flex items-center justify-center">
+                <img
+                  src={zoomed.src}
+                  alt={zoomed.caption}
+                  className="max-h-[80vh] w-full object-contain"
+                />
+              </div>
             </div>
-            <div className="p-3 bg-[rgb(var(--g50))] flex items-center justify-center">
-              <img
-                src={zoomed.src}
-                alt={zoomed.caption}
-                className="max-h-[78vh] w-auto object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </article>
   );
 }
