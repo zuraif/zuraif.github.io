@@ -163,9 +163,9 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
           alt={project.shortTitle}
           onLoad={() => setImgLoaded(true)}
           onError={() => setImgFailed(true)}
-          className={`w-full h-full object-contain p-1.5 transition-all duration-300 group-hover:scale-[1.03] ${
-            imgLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
+          className={`w-full h-full transition-all duration-300 group-hover:scale-[1.04] ${
+            compact ? 'object-cover object-[50%_45%]' : 'object-contain p-1.5'
+          } ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
       </div>
     );
