@@ -5,6 +5,7 @@ import { PROJECTS } from '../data/portfolio';
 import type { LoadedProject, ProjectImage } from '../utils/contentLoader';
 import { ArchitectureGrid } from './ArchitectureGrid';
 import { CardSpark } from './CardSpark';
+import { LastLinkArchitectureSection } from './LastLinkArchitecture';
 import { LastLinkMediaStage } from './LastLinkMediaStage';
 import { MarkdownBlock, renderInline } from './MarkdownBlock';
 import { StoryWalkthrough } from './StoryWalkthrough';
@@ -301,20 +302,23 @@ export function ProjectShowcase({
         </div>
       )}
 
-      {/* Step-by-Step Story Walkthrough (preferred over dense bullet walls when configured) */}
+      {/* System Breakdown (Concept + Interactive Front/Back/Case Carousel + Custom Architecture & Benchmarks) */}
       {hasStory ? (
-        <StoryWalkthrough
-          steps={project.storySteps}
-          onZoomImage={(img) => setZoomed(img)}
-          onLaunchEnclosure3D={
-            project.stages.some((s) => s.type === 'pcb3d')
-              ? () => {
-                  window.scrollTo({ top: 140, behavior: 'smooth' });
-                  window.dispatchEvent(new CustomEvent('lastlink:open-3d-enclosure'));
-                }
-              : undefined
-          }
-        />
+        <>
+          <StoryWalkthrough
+            steps={project.storySteps}
+            onZoomImage={(img) => setZoomed(img)}
+            onLaunchEnclosure3D={
+              project.stages.some((s) => s.type === 'pcb3d')
+                ? () => {
+                    window.scrollTo({ top: 140, behavior: 'smooth' });
+                    window.dispatchEvent(new CustomEvent('lastlink:open-3d-enclosure'));
+                  }
+                : undefined
+            }
+          />
+          {project.slug === 'lastlink-lora-mesh' && <LastLinkArchitectureSection />}
+        </>
       ) : hasCards ? (
         <ArchitectureGrid cards={project.architectureCards} />
       ) : (

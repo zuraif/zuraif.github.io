@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ImagePlus, ZoomIn } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, ZoomIn } from 'lucide-react';
 import type { ProjectImage, StoryStep } from '../utils/contentLoader';
 
 interface StoryWalkthroughProps {
@@ -15,8 +15,8 @@ function resolveStepImg(raw?: string): string {
 }
 
 /**
- * Spacious step-by-step alternating visual narrative modeled on clean hardware product showcases.
- * Gives HD hardware renders generous screen presence alongside structured, scannable technical context.
+ * Spacious alternating hardware narrative with optional multi-angle carousel (`Front · Back · Case`).
+ * Gives HD renders generous screen presence alongside structured, scannable technical points.
  */
 export function StoryWalkthrough({
   steps,
@@ -24,25 +24,43 @@ export function StoryWalkthrough({
   onLaunchEnclosure3D,
 }: StoryWalkthroughProps) {
   const [missingImgs, setMissingImgs] = useState<Record<string, boolean>>({});
+  const [slideIdxByStep, setSlideIdxByStep] = useState<Record<string, number>>({});
 
   if (steps.length === 0) return null;
 
   return (
-    <section aria-label="Step-by-step system walkthrough" className="mt-10 space-y-8">
+    <section aria-label="System breakdown" className="mt-10 space-y-8">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-g200">
         <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[rgb(var(--ink))]">
-          Engineering Architecture — Step by Step
+          System Breakdown
         </h2>
         <span className="micro-label text-[rgb(var(--g500))]">
-          {steps.length} CHAPTERS
+          CONCEPT · HARDWARE · ARCHITECTURE · BENCHMARKS
         </span>
       </div>
 
       <div className="space-y-8">
         {steps.map((item, idx) => {
-          const imgSrc = resolveStepImg(item.image);
+          const slides = item.slides;
+          const activeSlideIdx = slides
+            ? (slideIdxByStep[item.title] ?? 0) % slides.length
+            : 0;
+          const currentSlide = slides?.[activeSlideIdx];
+
+          const imgSrc = currentSlide
+            ? resolveStepImg(currentSlide.src)
+            : resolveStepImg(item.image);
+          const imgCaption = currentSlide?.caption || item.caption || item.title;
           const isMissing = !imgSrc || Boolean(missingImgs[imgSrc]);
           const reverse = idx % 2 === 1;
+
+          const stepSlide = (delta: number) => {
+            if (!slides) return;
+            setSlideIdxByStep((prev) => ({
+              ...prev,
+              [item.title]: ((prev[item.title] ?? 0) + delta + slides.length) % slides.length,
+            }));
+          };
 
           return (
             <div
@@ -83,7 +101,7 @@ export function StoryWalkthrough({
                   </ul>
                 )}
 
-                {onLaunchEnclosure3D && item.step === 'STEP 02' && (
+                {onLaunchEnclosure3D && Boolean(slides) && (
                   <div className="mt-5">
                     <button
                       type="button"
@@ -96,50 +114,100 @@ export function StoryWalkthrough({
                 )}
               </div>
 
-              {/* Generous HD Visual Slot */}
+              {/* Generous HD Visual / Toggleable Carousel Slot */}
               <div
-                className={`relative min-h-[320px] sm:min-h-[400px] lg:min-h-[440px] border-t lg:border-t-0 ${
+                className={`relative min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] border-t lg:border-t-0 ${
                   reverse ? 'lg:order-1 lg:border-r' : 'lg:order-2 lg:border-l'
-                } border-g200 stage-grid-bg flex items-center justify-center overflow-hidden`}
+                } border-g200 stage-grid-bg flex flex-col justify-between overflow-hidden`}
               >
-                {!isMissing ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onZoomImage?.({
-                        src: imgSrc,
-                        filename: item.step,
-                        caption: item.caption || item.title,
-                      })
-                    }
-                    className="w-full h-full p-4 sm:p-6 flex items-center justify-center cursor-zoom-in group relative"
-                  >
-                    <img
-                      src={imgSrc}
-                      alt={item.caption || item.title}
-                      onError={() =>
-                        setMissingImgs((prev) => ({ ...prev, [imgSrc]: true }))
-                      }
-                      className="w-full h-full max-h-[420px] object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                    <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-g200 bg-[rgb(var(--surface))]/90 backdrop-blur-md font-mono text-[10px] text-[rgb(var(--ink))] opacity-85 group-hover:opacity-100 group-hover:border-ink">
-                      <ZoomIn className="w-3.5 h-3.5" />
-                      <span>Expand</span>
-                    </span>
-                  </button>
-                ) : (
-                  <div className="p-8 text-center max-w-[360px]">
-                    <ImagePlus className="w-7 h-7 mx-auto text-[rgb(var(--g400))]" />
-                    <div className="mt-2.5 font-mono text-[12px] font-semibold text-[rgb(var(--ink))]">
-                      {item.caption || item.title}
+                {/* Toggleable Carousel Header (`Front · Back · Case`) */}
+                {slides && (
+                  <div className="relative z-10 px-3 py-2.5 border-b border-g200 bg-[rgb(var(--surface))]/85 backdrop-blur-md flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Hardware view angle">
+                      {slides.map((sl, sIdx) => {
+                        const active = sIdx === activeSlideIdx;
+                        return (
+                          <button
+                            key={sl.label}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() =>
+                              setSlideIdxByStep((prev) => ({ ...prev, [item.title]: sIdx }))
+                            }
+                            className={`px-2.5 py-1 rounded-md font-mono text-[11px] cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-medium'
+                                : 'text-[rgb(var(--g700))] hover:text-[rgb(var(--ink))] hover:bg-[rgb(var(--g100))]'
+                            }`}
+                          >
+                            {sl.label}
+                          </button>
+                        );
+                      })}
                     </div>
-                    {item.image && (
-                      <div className="mt-1.5 font-mono text-[11px] text-[rgb(var(--g500))] break-all">
-                        Drop image at: public/{item.image.replace(/^\//, '')}
-                      </div>
-                    )}
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => stepSlide(-1)}
+                        aria-label="Previous hardware view"
+                        className="p-1 rounded border border-g200 bg-[rgb(var(--surface))] hover:border-ink cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepSlide(1)}
+                        aria-label="Next hardware view"
+                        className="p-1 rounded border border-g200 bg-[rgb(var(--surface))] hover:border-ink cursor-pointer"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
+
+                <div className="relative flex-1 flex items-center justify-center">
+                  {!isMissing ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onZoomImage?.({
+                          src: imgSrc,
+                          filename: item.step,
+                          caption: imgCaption,
+                        })
+                      }
+                      className="w-full h-full p-4 sm:p-6 flex items-center justify-center cursor-zoom-in group relative"
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={imgCaption}
+                        onError={() =>
+                          setMissingImgs((prev) => ({ ...prev, [imgSrc]: true }))
+                        }
+                        className="w-full h-full max-h-[420px] object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                      <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-g200 bg-[rgb(var(--surface))]/90 backdrop-blur-md font-mono text-[10px] text-[rgb(var(--ink))] opacity-85 group-hover:opacity-100 group-hover:border-ink">
+                        <ZoomIn className="w-3.5 h-3.5" />
+                        <span>Expand</span>
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="p-8 text-center max-w-[360px]">
+                      <ImagePlus className="w-7 h-7 mx-auto text-[rgb(var(--g400))]" />
+                      <div className="mt-2.5 font-mono text-[12px] font-semibold text-[rgb(var(--ink))]">
+                        {imgCaption}
+                      </div>
+                      {item.image && (
+                        <div className="mt-1.5 font-mono text-[11px] text-[rgb(var(--g500))] break-all">
+                          Drop image at: public/{item.image.replace(/^\//, '')}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           );

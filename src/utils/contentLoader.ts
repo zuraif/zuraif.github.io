@@ -30,6 +30,12 @@ export interface ProjectStage {
   hint?: string;
 }
 
+export interface StoryMediaSlide {
+  label: string;
+  src: string;
+  caption?: string;
+}
+
 export interface StoryStep {
   step: string;
   title: string;
@@ -37,6 +43,7 @@ export interface StoryStep {
   points?: string[];
   image?: string;
   caption?: string;
+  slides?: StoryMediaSlide[];
 }
 
 export interface LoadedProject extends ProjectEntry {
@@ -352,14 +359,30 @@ export function loadProjectsFromContent(): LoadedProject[] {
       : [];
     const storySteps: StoryStep[] = rawStory
       .filter((s) => s && s.title && s.summary)
-      .map((s, i) => ({
-        step: s.step || `STEP ${String(i + 1).padStart(2, '0')}`,
-        title: s.title,
-        summary: s.summary,
-        points: [s.point1, s.point2, s.point3].filter((p): p is string => Boolean(p && p.trim())),
-        image: s.image ? resolveAssetSrc(s.image) : undefined,
-        caption: s.caption || undefined,
-      }));
+      .map((s, i) => {
+        const slides: StoryMediaSlide[] = [];
+        for (let k = 1; k <= 4; k++) {
+          const rawSlide = s[`slide${k}`];
+          if (!rawSlide) continue;
+          const [label, src, caption] = rawSlide.split('|').map((part) => part.trim());
+          if (label && src) {
+            slides.push({
+              label,
+              src: resolveAssetSrc(src),
+              caption: caption || label,
+            });
+          }
+        }
+        return {
+          step: s.step || `${String(i + 1).padStart(2, '0')}`,
+          title: s.title,
+          summary: s.summary,
+          points: [s.point1, s.point2, s.point3].filter((p): p is string => Boolean(p && p.trim())),
+          image: s.image ? resolveAssetSrc(s.image) : undefined,
+          caption: s.caption || undefined,
+          slides: slides.length > 0 ? slides : undefined,
+        };
+      });
 
     loaded.push({
       slug,
