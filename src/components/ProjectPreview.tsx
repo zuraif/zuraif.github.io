@@ -163,7 +163,7 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
 
   const heightClass = compact ? 'h-16' : 'h-24';
 
-  if (staticImage && !imgFailed) {
+  if (!useCanvas && staticImage && !imgFailed) {
     return (
       <div className={`relative rounded-lg border border-g200 ${heightClass} overflow-hidden stage-grid-bg flex items-center justify-center`}>
         {!imgLoaded && (
