@@ -69,7 +69,7 @@ storySteps:
     point3: "Use the Front / Back / Case carousel to inspect both copper faces and the fitted enclosure."
     slide1: "Front F.Cu|assets/lastlink/lastlink_pcb_front.png|Front PCB (F.Cu) — OLED, Tactile UI & Ceramic GPS Patch"
     slide2: "Back B.Cu|assets/lastlink/lastlink_pcb_rear.png|Rear PCB (B.Cu) — ESP32, Ra-02 433 MHz, NEO-6M, TP4056 & LiPo"
-    slide3: "Case (Enclosure)|assets/lastlink/lastlink_enclosure_assembled.png|Assembled Field Enclosure + 3 mm Acrylic Lid"
+    slide3: "Case (Clear)|assets/lastlink/lastlink_clear_case.jpg|Clear Enclosure — CNC/3D Shell + Recessed Hex Fasteners"
 architectureCards:
   - icon: "protocol"
     title: "Mesh & Binary Protocol"
