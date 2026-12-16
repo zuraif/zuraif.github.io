@@ -285,7 +285,7 @@ export function ProjectsTab({
           {filtered.map((p) => (
             <div
               key={p.slug}
-              className="py-5 grid grid-cols-1 lg:grid-cols-[1fr_200px_auto] gap-4 items-start lg:items-center group"
+              className="py-5 grid grid-cols-1 lg:grid-cols-[1fr_260px_auto] gap-5 items-start lg:items-center group"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
