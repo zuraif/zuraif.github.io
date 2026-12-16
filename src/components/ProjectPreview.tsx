@@ -24,7 +24,7 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
       ? `${import.meta.env.BASE_URL}assets/lastlink/lastlink_enclosure_assembled.png`
       : null);
 
-  const useCanvas = !staticImage || imgFailed;
+  const useCanvas = compact || !staticImage || imgFailed;
 
   useEffect(() => {
     if (!useCanvas) return;
@@ -114,6 +114,19 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
           }
           ctx.stroke();
         });
+      } else if (project.slug === 'lastlink-lora-mesh') {
+        // 433 MHz LoRa RF chirp / packet burst waveform across nodes
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i <= w; i += 2) {
+          const u = i / w;
+          const burst = Math.exp(-Math.pow((u - ((t * 0.35) % 1)) * 5, 2));
+          const py = midY + Math.sin(u * 42 - t * 6) * (4 + burst * (h * 0.34));
+          if (i === 0) ctx.moveTo(i, py);
+          else ctx.lineTo(i, py);
+        }
+        ctx.stroke();
       } else if (project.slug === 'smart-waste-iot') {
         const bars = 3;
         const barW = Math.min(44, (w - 48) / bars);
