@@ -48,7 +48,7 @@ export function ArchitectureGrid({ cards }: { cards: ArchitectureCard[] }) {
         {cards.map((card) => (
           <div
             key={card.title}
-            className="border border-g200 bg-[rgb(var(--paper))] p-4 flex flex-col justify-between"
+            className="card-elevated p-4 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between gap-3">

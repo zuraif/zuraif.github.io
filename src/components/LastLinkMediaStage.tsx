@@ -68,7 +68,7 @@ export function LastLinkMediaStage({
   return (
     <section
       aria-label={`${projectTitle} interactive media showcase`}
-      className="mt-6 border border-ink bg-[rgb(var(--paper))]"
+      className="mt-6 rounded-xl border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-md)] overflow-hidden"
     >
       {/* Dynamic Monospace Switcher Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-g200 bg-[rgb(var(--g50))] px-2.5 py-2">
@@ -86,7 +86,7 @@ export function LastLinkMediaStage({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveId(item.id)}
-                className={`px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md font-mono text-[11px] tracking-[0.04em] transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[rgb(var(--ink))] text-[rgb(var(--paper))] font-medium'
                     : 'text-[rgb(var(--g700))] hover:text-[rgb(var(--ink))] hover:bg-[rgb(var(--g100))]'

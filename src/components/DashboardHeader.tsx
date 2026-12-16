@@ -30,7 +30,7 @@ export function DashboardHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-[rgb(var(--paper))] border-b border-g200">
+    <header className="sticky top-0 z-30 bg-[rgb(var(--paper))]/88 backdrop-blur-md border-b border-g200">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Utility Row (52px) */}
         <div className="h-[52px] flex items-center justify-between gap-3">
@@ -40,7 +40,7 @@ export function DashboardHeader({
             aria-label={`${PROFILE.name} portfolio home`}
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group"
           >
-            <span className="w-7 h-7 border border-ink bg-[rgb(var(--paper))] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-md border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-sm)] flex items-center justify-center shrink-0">
               <svg
                 viewBox="0 0 28 28"
                 className="w-6 h-6 text-[rgb(var(--ink))]"
@@ -78,13 +78,13 @@ export function DashboardHeader({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="flex-1 h-8 px-2.5 sm:px-3 border border-g200 hover:border-ink bg-[rgb(var(--g50))] flex items-center justify-between gap-2 text-[12px] sm:text-[13px] text-[rgb(var(--g500))] transition-colors cursor-pointer min-w-0"
+              className="flex-1 h-8 px-2.5 sm:px-3 rounded-lg border border-g200 hover:border-ink bg-[rgb(var(--surface))] flex items-center justify-between gap-2 text-[12px] sm:text-[13px] text-[rgb(var(--g500))] transition-colors cursor-pointer min-w-0"
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Search projects, MATLAB, LoRa, DRDO...</span>
               </span>
-              <kbd className="hidden md:inline-block text-[10px] font-medium px-1.5 py-0.5 border border-g200 bg-[rgb(var(--paper))] text-[rgb(var(--g700))] shrink-0">
+              <kbd className="hidden md:inline-block rounded text-[10px] font-medium px-1.5 py-0.5 border border-g200 bg-[rgb(var(--g50))] text-[rgb(var(--g700))] shrink-0">
                 ⌘K
               </kbd>
             </button>
@@ -94,7 +94,7 @@ export function DashboardHeader({
               onClick={() => toggleThemeWithTransition()}
               aria-label={isDark ? 'Switch to light paper mode' : 'Switch to dark terminal mode'}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-8 h-8 border border-g200 hover:border-ink flex items-center justify-center text-[rgb(var(--ink))] cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg border border-g200 hover:border-ink bg-[rgb(var(--surface))] flex items-center justify-center text-[rgb(var(--ink))] cursor-pointer shrink-0"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -103,10 +103,10 @@ export function DashboardHeader({
               type="button"
               onClick={onOpenMessage}
               aria-current={messageActive ? 'page' : undefined}
-              className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 border micro-label shrink-0 cursor-pointer transition-colors ${
+              className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border micro-label shrink-0 cursor-pointer transition-colors ${
                 messageActive
                   ? 'border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]'
-                  : 'border-ink fill-sweep'
+                  : 'border-ink bg-[rgb(var(--surface))] fill-sweep'
               }`}
             >
               <Send className="w-3.5 h-3.5 icon-send" />

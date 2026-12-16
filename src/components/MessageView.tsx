@@ -132,7 +132,7 @@ export function MessageView({ onBack, modalOpen = false }: MessageViewProps) {
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="mt-6 border border-ink bg-[rgb(var(--paper))]">
+      <form onSubmit={handleSubmit} className="mt-6 rounded-xl border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-md)] overflow-hidden">
         <div className="px-4 py-2.5 border-b border-g200 bg-[rgb(var(--g50))] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
           <span className="text-[rgb(var(--ink))] font-semibold">TO: {PROFILE.email}</span>
           <span className="text-[rgb(var(--g500))] truncate max-w-full">SUBJ: {subject}</span>
@@ -238,7 +238,7 @@ export function MessageView({ onBack, modalOpen = false }: MessageViewProps) {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 h-10 px-4 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 disabled:opacity-50 text-[13px] font-medium cursor-pointer transition-opacity"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 disabled:opacity-50 text-[13px] font-medium cursor-pointer transition-opacity"
             >
               <Send className="w-3.5 h-3.5 icon-send" />
               <span>{sending ? 'Sending...' : 'Send Message'}</span>
@@ -248,7 +248,7 @@ export function MessageView({ onBack, modalOpen = false }: MessageViewProps) {
               href={gmailHref}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 h-10 px-4 border border-g200 hover:border-ink fill-sweep text-[13px] font-medium"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-g200 bg-[rgb(var(--paper))] hover:border-ink fill-sweep text-[13px] font-medium"
             >
               <span>Open in Gmail</span>
               <ExternalLink className="w-3.5 h-3.5 icon-lift" />
@@ -257,7 +257,7 @@ export function MessageView({ onBack, modalOpen = false }: MessageViewProps) {
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-2 h-10 px-4 border border-g200 hover:border-ink fill-sweep text-[13px] font-medium cursor-pointer"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-g200 bg-[rgb(var(--paper))] hover:border-ink fill-sweep text-[13px] font-medium cursor-pointer"
             >
               {copied ? (
                 <>

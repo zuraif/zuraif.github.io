@@ -64,7 +64,7 @@ export function ProjectShowcase({
           <button
             type="button"
             onClick={onAllProjects}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-g200 bg-[rgb(var(--surface))] hover:border-ink fill-sweep text-[12px] font-medium cursor-pointer"
           >
             <ArrowUp className="w-3.5 h-3.5" />
             <span>All Projects</span>
@@ -112,7 +112,7 @@ export function ProjectShowcase({
 
             {/* Dedicated Role Sub-Line */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="micro-label px-2 py-0.5 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
+              <span className="micro-label px-2.5 py-0.5 rounded-md border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
                 {project.role}
               </span>
               {project.status && (
@@ -126,7 +126,7 @@ export function ProjectShowcase({
                 {project.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="micro-label px-2 py-0.5 border border-g200 bg-[rgb(var(--g50))] text-[rgb(var(--g700))] whitespace-nowrap"
+                    className="micro-label px-2.5 py-0.5 rounded-full border border-g200 bg-[rgb(var(--surface))] text-[rgb(var(--g700))] whitespace-nowrap"
                   >
                     {tag}
                   </span>
@@ -142,10 +142,10 @@ export function ProjectShowcase({
                   href={project.repoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink fill-sweep text-[12px] font-medium whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-g200 bg-[rgb(var(--surface))] hover:border-ink fill-sweep text-[12px] font-medium whitespace-nowrap"
                 >
                   <span>Source Repository</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 icon-lift" />
                 </a>
               )}
               {project.liveUrl && (
@@ -154,7 +154,7 @@ export function ProjectShowcase({
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ink cta-highlight-once text-[12px] font-medium whitespace-nowrap transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink bg-[rgb(var(--surface))] cta-highlight-once text-[12px] font-medium whitespace-nowrap transition-colors"
                 >
                   <span>Interactive Digital Twin</span>
                   <ExternalLink className="w-3.5 h-3.5 icon-lift" />
@@ -178,10 +178,10 @@ export function ProjectShowcase({
         <section
           role="status"
           aria-label="Case study media archive status"
-          className="mt-6 border border-ink border-l-4 overflow-hidden"
+          className="mt-6 rounded-xl border border-g200 border-l-4 shadow-[var(--shadow-sm)] overflow-hidden"
           style={{
             borderLeftColor: 'var(--stain-ochre)',
-            background: 'color-mix(in oklab, var(--stain-ochre) 6%, rgb(var(--paper)))',
+            background: 'color-mix(in oklab, var(--stain-ochre) 6%, rgb(var(--surface)))',
           }}
         >
           {/* Telemetry Status Header */}
@@ -345,7 +345,7 @@ export function ProjectShowcase({
 
       {/* Collapsible Deep Specs & Architecture Tradeoffs Accordion */}
       {hasAccordionContent && (
-        <details className="mt-8 border border-g200 bg-[rgb(var(--g50))] group">
+        <details className="mt-8 rounded-xl border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-sm)] overflow-hidden group">
           <summary className="px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer list-none select-none hover:bg-[rgb(var(--g100))] transition-colors">
             <span className="font-mono text-[12px] font-semibold tracking-[0.02em] text-[rgb(var(--ink))]">
               + Architecture Tradeoffs &amp; Full Hardware Specifications
@@ -414,7 +414,7 @@ export function ProjectShowcase({
       {/* Bottom Case-Study Pagination Bar */}
       <nav
         aria-label="Project pagination"
-        className="mt-10 border border-ink bg-[rgb(var(--paper))] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgb(var(--g200))]"
+        className="mt-10 rounded-xl border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-sm)] overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[rgb(var(--g200))]"
       >
         <button
           type="button"

@@ -19,7 +19,7 @@ export function ProfilePanel() {
       {/* Centered Portrait + Left-Aligned Identity */}
       <div className="flex md:flex-col items-center md:items-start gap-4 md:gap-0">
         <div
-          className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] md:mx-auto rounded-full overflow-hidden bg-white shrink-0"
+          className="w-[84px] h-[84px] md:w-[188px] md:h-[188px] md:mx-auto rounded-full overflow-hidden bg-white shrink-0 shadow-[var(--shadow-md)]"
           style={{ border: '1px solid var(--cta-border)' }}
         >
           <img
@@ -58,7 +58,7 @@ export function ProfilePanel() {
           href={`${import.meta.env.BASE_URL}resume.pdf`}
           target="_blank"
           rel="noreferrer"
-          className="md:col-span-2 h-9 px-3 border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] hover:opacity-90 flex items-center justify-center gap-1.5 text-[12px] lg:text-[13px] font-medium transition-opacity"
+          className="md:col-span-2 h-9 px-3 rounded-lg border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] shadow-[var(--shadow-sm)] hover:opacity-90 flex items-center justify-center gap-1.5 text-[12px] lg:text-[13px] font-medium transition-opacity"
         >
           <FileDown className="w-3.5 h-3.5 shrink-0 icon-drop" />
           <span>Download CV / Resume</span>
@@ -68,7 +68,7 @@ export function ProfilePanel() {
           href={PROFILE.github}
           target="_blank"
           rel="noreferrer"
-          className="h-9 px-2.5 border border-g200 hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
+          className="h-9 px-2.5 rounded-lg border border-g200 bg-[rgb(var(--surface))] hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
         >
           <span>GitHub</span>
           <ExternalLink className="w-3 h-3 shrink-0 icon-lift" />
@@ -78,7 +78,7 @@ export function ProfilePanel() {
           href={PROFILE.linkedin}
           target="_blank"
           rel="noreferrer"
-          className="h-9 px-2.5 border border-g200 hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
+          className="h-9 px-2.5 rounded-lg border border-g200 bg-[rgb(var(--surface))] hover:border-ink fill-sweep flex items-center justify-center gap-1.5 text-[12px] font-medium"
         >
           <span>LinkedIn</span>
           <ExternalLink className="w-3 h-3 shrink-0 icon-lift" />

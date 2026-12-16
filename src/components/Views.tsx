@@ -69,7 +69,7 @@ export function OverviewTab({
                 type="button"
                 onClick={() => onOpenProject(project.slug)}
                 style={{ animationDelay: `${idx * 65}ms` }}
-                className="border border-g200 hover:border-ink bg-[rgb(var(--paper))] p-4 text-left transition-colors cursor-pointer group flex flex-col justify-between tally-reveal"
+                className="card-elevated p-4 text-left cursor-pointer group flex flex-col justify-between tally-reveal"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -145,7 +145,7 @@ export function OverviewTab({
                     borderTop: `3px solid ${color}`,
                     backgroundColor: `color-mix(in oklab, ${color} 8%, rgb(var(--paper)))`,
                   }}
-                  className="p-3 border border-g200 hover:border-ink text-left cursor-pointer transition-colors group"
+                  className="card-elevated p-3 text-left cursor-pointer group overflow-hidden"
                 >
                   <div className="text-[12px] font-semibold text-[rgb(var(--ink))] group-hover:underline leading-tight whitespace-nowrap truncate">
                     {row.domain}
@@ -251,7 +251,7 @@ export function ProjectsTab({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap border border-ink shrink-0">
+        <div className="inline-flex flex-wrap rounded-lg overflow-hidden border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-sm)] shrink-0">
           {DOMAIN_FILTERS.map((dom) => (
             <button
               key={dom}
@@ -339,7 +339,7 @@ export function ProjectsTab({
               <button
                 type="button"
                 onClick={() => onOpenProject(p.slug)}
-                className="h-9 px-3.5 border border-[var(--cta-border)] group-hover:border-[var(--cta-border-hover)] fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start lg:justify-self-end transition-colors"
+                className="h-9 px-3.5 rounded-lg border border-[var(--cta-border)] bg-[rgb(var(--surface))] group-hover:border-[var(--cta-border-hover)] fill-sweep text-[12px] font-medium whitespace-nowrap cursor-pointer justify-self-start lg:justify-self-end transition-colors"
               >
                 Inspect Case Study →
               </button>

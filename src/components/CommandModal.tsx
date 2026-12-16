@@ -198,7 +198,7 @@ export function CommandModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[620px] border border-ink bg-[rgb(var(--paper))] text-[rgb(var(--ink))]"
+        className="w-full max-w-[620px] rounded-xl border border-g200 bg-[rgb(var(--surface))] text-[rgb(var(--ink))] shadow-[var(--shadow-md)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-3.5 h-12 border-b border-ink">

@@ -522,7 +522,7 @@ export function TelemetryHero() {
   return (
     <section
       aria-label="Interactive engineering telemetry"
-      className="border border-g200 bg-[rgb(var(--paper))] overflow-hidden tally-reveal"
+      className="rounded-xl border border-g200 bg-[rgb(var(--surface))] shadow-[var(--shadow-sm)] overflow-hidden tally-reveal"
     >
       {/* 136px Interactive Canvas Stage */}
       <div className="relative h-[136px] w-full select-none">
