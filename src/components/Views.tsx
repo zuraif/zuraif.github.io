@@ -10,8 +10,8 @@ import {
 } from '../data/portfolio';
 import { CardSpark } from './CardSpark';
 import type { TabId } from './DashboardHeader';
+import { FlagshipHero } from './FlagshipHero';
 import { ProfilePanel } from './ProfilePanel';
-import { TelemetryHero } from './TelemetryHero';
 
 const DOMAIN_FILTERS: ProjectDomain[] = [
   'ALL',
@@ -44,8 +44,8 @@ export function OverviewTab({
 
       {/* Right Dashboard Main Column */}
       <div className="min-w-0 space-y-8">
-        {/* Interactive Engineering Telemetry Hero (Observer + 433 MHz LoRa Mesh) */}
-        <TelemetryHero />
+        {/* Flagship Hardware Spotlight Hero */}
+        <FlagshipHero onOpenProject={onOpenProject} onSelectTab={onSelectTab} />
 
         {/* Pinned Engineering Systems (2x2 with animated CardSpark traces) */}
         <section className="tally-reveal" style={{ animationDelay: '80ms' }}>
