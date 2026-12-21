@@ -103,13 +103,14 @@ export function CardSpark({ slug }: { slug: string }) {
         }}
         aria-hidden="true"
       >
+        {/* PCG S1/S2 heart sound acoustic burst envelope (not P-QRS-T ECG) */}
         <svg viewBox="0 0 240 32" className="w-full h-8 overflow-visible">
-          <line x1="0" y1="20" x2="240" y2="20" stroke="rgb(var(--g200))" strokeWidth="1" />
+          <line x1="0" y1="16" x2="240" y2="16" stroke="rgb(var(--g200))" strokeWidth="1" />
           <path
-            d="M 0 20 L 26 20 L 32 16 L 37 20 L 44 20 L 48 25 L 54 3 L 59 29 L 64 20 L 76 20 L 84 13 L 92 20 L 128 20 L 134 16 L 139 20 L 146 20 L 150 25 L 156 3 L 161 29 L 166 20 L 178 20 L 186 13 L 194 20 L 240 20"
+            d="M 0 16 L 18 16 L 22 10 L 26 23 L 30 5 L 34 27 L 38 11 L 42 20 L 46 16 L 56 15 L 62 17 L 68 15 L 74 17 L 80 16 L 86 12 L 90 21 L 94 9 L 98 23 L 102 14 L 106 16 L 138 16 L 142 10 L 146 23 L 150 5 L 154 27 L 158 11 L 162 20 L 166 16 L 176 15 L 182 17 L 188 15 L 194 17 L 200 16 L 206 12 L 210 21 L 214 9 L 218 23 L 222 14 L 226 16 L 240 16"
             fill="none"
             stroke="var(--pol-down)"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
             className="trace-draw trace-flow"
           />
         </svg>

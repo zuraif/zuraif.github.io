@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, X, ZoomIn } from 'lucide-react';
 import { PROJECTS } from '../data/portfolio';
@@ -9,6 +9,10 @@ import { LastLinkArchitectureSection } from './LastLinkArchitecture';
 import { LastLinkMediaStage } from './LastLinkMediaStage';
 import { MarkdownBlock, renderInline } from './MarkdownBlock';
 import { StoryWalkthrough } from './StoryWalkthrough';
+
+const MfccInferenceLab = lazy(() =>
+  import('./MfccInferenceLab').then((m) => ({ default: m.MfccInferenceLab }))
+);
 
 interface ProjectShowcaseProps {
   project: LoadedProject;
@@ -304,6 +308,21 @@ export function ProjectShowcase({
             </div>
           ))}
         </div>
+      )}
+
+      {/* Lazy-loaded Live 78-D Keras DNN Inference Lab for PCG Heart Sound ML */}
+      {project.slug === 'ecg-cardiac-ml' && (
+        <Suspense
+          fallback={
+            <section className="mt-10 pt-8 border-t border-g200">
+              <div className="h-[340px] border border-g200 bg-[rgb(var(--g50))] flex items-center justify-center font-mono text-[12px] text-[rgb(var(--g500))]">
+                Initializing 78-D Keras DNN Inference Lab...
+              </div>
+            </section>
+          }
+        >
+          <MfccInferenceLab />
+        </Suspense>
       )}
 
       {/* System Breakdown (Concept + Interactive Front/Back/Case Carousel + Custom Architecture & Benchmarks) */}

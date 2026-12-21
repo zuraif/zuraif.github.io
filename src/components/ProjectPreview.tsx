@@ -10,7 +10,7 @@ interface ProjectPreviewProps {
 /**
  * Progressive visual preview for project cards:
  * 1. Displays uploaded project photography / HD renders when present.
- * 2. Otherwise renders a domain-tailored animated canvas trace (`observer`, `ecg`, `sensors`, `path`).
+ * 2. Otherwise renders a domain-tailored animated canvas trace (`observer`, `pcg`, `sensors`, `path`).
  * 3. Falls back cleanly to the lightweight SVG `<CardSpark />` while loading, on error, or under reduced motion.
  */
 export function ProjectPreview({ project, compact = false }: ProjectPreviewProps) {
@@ -83,18 +83,18 @@ export function ProjectPreview({ project, compact = false }: ProjectPreviewProps
       const midY = h * 0.52;
 
       if (project.slug === 'ecg-cardiac-ml') {
+        // PCG phonocardiogram S1/S2 heart sound acoustic burst envelope
         ctx.strokeStyle = accent;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        for (let i = 0; i <= w; i += 2) {
-          const phase = ((i / w) * 2.4 + t * 0.45) % 1;
-          let y = 0;
-          if (phase > 0.18 && phase < 0.25) y = -3.5 * Math.sin(((phase - 0.18) / 0.07) * Math.PI);
-          else if (phase >= 0.34 && phase < 0.37) y = 4.5;
-          else if (phase >= 0.37 && phase < 0.41) y = -h * 0.34 * Math.sin(((phase - 0.37) / 0.04) * Math.PI);
-          else if (phase >= 0.41 && phase < 0.45) y = h * 0.14;
-          else if (phase > 0.56 && phase < 0.68) y = -5.5 * Math.sin(((phase - 0.56) / 0.12) * Math.PI);
-          const py = midY + y;
+        for (let i = 0; i <= w; i += 1.5) {
+          const phase = ((i / w) * 2.2 + t * 0.42) % 1;
+          const s1Env = Math.exp(-Math.pow((phase - 0.22) / 0.042, 2));
+          const s2Env = 0.72 * Math.exp(-Math.pow((phase - 0.50) / 0.035, 2));
+          const murmurEnv = 0.14 * Math.exp(-Math.pow((phase - 0.36) / 0.075, 2));
+          const env = s1Env + s2Env + murmurEnv;
+          const carrier = Math.sin(phase * Math.PI * 68) * 0.7 + Math.sin(phase * Math.PI * 112) * 0.3;
+          const py = midY + env * carrier * (h * 0.42);
           if (i === 0) ctx.moveTo(i, py);
           else ctx.lineTo(i, py);
         }

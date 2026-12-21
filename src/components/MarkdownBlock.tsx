@@ -72,8 +72,43 @@ export function MarkdownBlock({
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let listItems: string[] = [];
+  let tableRows: string[][] = [];
   let inCode = false;
   let codeLines: string[] = [];
+
+  const flushTable = (keyPrefix: string) => {
+    if (tableRows.length === 0) return;
+    const isSeparator = (row: string[]) => row.every((cell) => /^:?-{2,}:?$/.test(cell.trim()));
+    const headerRow = tableRows[0];
+    const bodyRows = tableRows.slice(1).filter((r) => !isSeparator(r));
+    blocks.push(
+      <div key={`${keyPrefix}-tbl`} className="border-t border-ink overflow-x-auto my-2">
+        <table className="w-full text-left border-collapse text-[13px]">
+          <thead>
+            <tr className="border-b border-g200 text-[rgb(var(--g500))]">
+              {headerRow.map((cell, ci) => (
+                <th key={ci} className="py-2 pr-4 micro-label font-medium whitespace-nowrap">
+                  {renderInline(cell.trim())}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[rgb(var(--g200))]">
+            {bodyRows.map((row, ri) => (
+              <tr key={ri}>
+                {row.map((cell, ci) => (
+                  <td key={ci} className="py-2 pr-4 text-[rgb(var(--ink))]">
+                    {renderInline(cell.trim())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+    tableRows = [];
+  };
 
   const flushList = (keyPrefix: string) => {
     if (listItems.length === 0) return;
@@ -87,11 +122,16 @@ export function MarkdownBlock({
     listItems = [];
   };
 
+  const flushAll = (keyPrefix: string) => {
+    flushList(keyPrefix);
+    flushTable(keyPrefix);
+  };
+
   lines.forEach((rawLine, idx) => {
     const line = rawLine.trimEnd();
 
     if (line.startsWith('```')) {
-      flushList(`b-${idx}`);
+      flushAll(`b-${idx}`);
       if (!inCode) {
         inCode = true;
         codeLines = [];
@@ -115,9 +155,19 @@ export function MarkdownBlock({
     }
 
     if (!line.trim()) {
-      flushList(`b-${idx}`);
+      flushAll(`b-${idx}`);
       return;
     }
+
+    // Markdown table row: | col1 | col2 |
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      flushList(`b-${idx}`);
+      const cells = trimmed.slice(1, -1).split('|');
+      tableRows.push(cells);
+      return;
+    }
+    flushTable(`b-${idx}`);
 
     // Markdown image: ![alt](./file.png)
     const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
@@ -187,6 +237,6 @@ export function MarkdownBlock({
     );
   });
 
-  flushList('end');
+  flushAll('end');
   return <div className="space-y-3">{blocks}</div>;
 }
