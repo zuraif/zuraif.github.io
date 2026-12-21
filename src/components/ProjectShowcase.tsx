@@ -184,7 +184,11 @@ export function ProjectShowcase({
               {project.liveUrl && (
                 <a
                   key={`live-${project.slug}`}
-                  href={project.liveUrl}
+                  href={
+                    /^(https?:|\/|\.)/i.test(project.liveUrl)
+                      ? project.liveUrl
+                      : `${import.meta.env.BASE_URL}${project.liveUrl}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink bg-[rgb(var(--surface))] cta-highlight-once text-[12px] font-medium whitespace-nowrap transition-colors"
