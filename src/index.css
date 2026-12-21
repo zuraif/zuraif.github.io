@@ -208,6 +208,34 @@ body {
   animation: none;
 }
 
+/* One-shot subtle focus sweep for project briefing lead */
+@keyframes pitch-focus-once {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+    background-size: 0% 1px;
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(0);
+    background-size: 100% 1px;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    background-size: 100% 1px;
+  }
+}
+
+.pitch-focus-once {
+  padding-bottom: 12px;
+  background-image: linear-gradient(to right, var(--water-2), rgb(var(--g200)));
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  animation: pitch-focus-once 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.12s 1 both;
+}
+
 /* Penstroke monogram draw animation for header ZA mark */
 @keyframes za-penstroke {
   from {

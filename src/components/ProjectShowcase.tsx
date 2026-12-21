@@ -144,8 +144,8 @@ export function ProjectShowcase({
 
           {project.summary && (
             <p
-              className="mt-4 pl-4 border-l-2 text-[15.5px] sm:text-[17px] leading-[1.58] text-[rgb(var(--ink))]/90 max-w-[820px]"
-              style={{ borderLeftColor: 'var(--water-2)' }}
+              key={`pitch-${project.slug}`}
+              className="mt-3.5 pitch-focus-once text-[15.5px] sm:text-[17px] leading-[1.58] text-[rgb(var(--ink))]/90 max-w-[820px]"
             >
               {renderInline(project.summary)}
             </p>
