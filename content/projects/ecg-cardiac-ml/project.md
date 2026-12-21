@@ -12,8 +12,8 @@ filterDomain: "CONTROL & ML"
 repoUrl: "https://github.com/zuraif/ECG_MFCC_Classification"
 lastSyncedCommit: "5c188e7"
 headlineMetric: "92.50% Stratified Accuracy across 5 Cardiac Conditions (1,000 Clips)"
-summary: "Multi-class phonocardiogram (PCG) classification pipeline pairing MATLAB DSP preprocessing and 78-D MFCC + Δ + ΔΔ feature extraction with a TensorFlow/Keras DNN to classify AS, MR, MS, MVP, and Normal heart sounds."
-methodologyNote: "Evaluated using the saved Keras model (`models/heart_model.keras`, 18,693 trainable parameters), `StandardScaler`, and `LabelEncoder` on the stratified 80/20 test split (`random_state=42`, `n = 200`, 40 clips per class). Earlier academic report runs reported `94.75%–95.5%` on a non-stratified split. Academic prototype only — not clinically validated."
+summary: "Automated heart-sound (PCG) screening pipeline that cleans noisy stethoscope recordings, extracts 78 acoustic texture features in MATLAB, and classifies five cardiac conditions with 92.50% verified accuracy."
+methodologyNote: "Evaluated on a stratified 80/20 holdout split (200 recordings, 40 per class) using the saved TensorFlow/Keras classifier (18,693 parameters). Earlier non-stratified report runs scored 94.75%–95.5%. Academic prototype only — not clinically validated."
 tags: ["MATLAB", "TENSORFLOW / KERAS", "MFCC + Δ + ΔΔ", "PCG AUDIO", "92.50% STRATIFIED"]
 kpis:
   - value: "92.50%"
@@ -56,32 +56,31 @@ stages:
     caption: "Illustrative before/after peak normalization across 5 heart sound classes (simulated raw amplitudes shown in repo plot)"
     hint: "PREPROCESSING OVERVIEW"
 bullets:
-  - "Built a dual-stage MATLAB DSP pipeline (`normalizeAudio.m`, `denoise_and_normalize.m`, `segment_heart_sounds.m`) using adaptive `pwelch` FIR bandpass filtering and multi-band `db6` SWT Shannon-energy envelopes (`50–150 Hz` + `150–400 Hz`) for S1/S2 peak localization."
-  - "Extracted a compact 78-dimensional feature vector per PCG clip via `extractMfccFeat.m` (`25 ms` Hann window, `10 ms` hop): 13 MFCCs + 13 Δ + 13 ΔΔ summarized by frame-level mean and standard deviation across 1,000 recordings (200/class)."
-  - "Trained a compact Keras DNN (`78 → 128 → Dropout(0.2) → 64 → 5`, 18,693 params) reaching **92.50%** stratified test accuracy (`185/200`, cross-entropy loss `0.2311`) with **100.0% precision / 97.5% recall** on Normal (`N`) and zero pathological clips misclassified as Normal."
-  - "Identified the primary error mode: **AS vs. MVP** acoustic overlap (`AS` F1 `87.5%`, 3/5 errors predicted as `MVP`) caused by statistical time-averaging discarding where inside systole/diastole each murmur peaks."
+  - "Removes stethoscope background noise and locates primary S1/S2 heartbeats using adaptive bandpass filtering and multi-band wavelet energy envelopes in MATLAB."
+  - "Converts each cleaned heartbeat clip into a compact 78-number acoustic fingerprint (MFCC frequency bands plus how those frequencies shift over time)."
+  - "Classifies 5 cardiac conditions with 92.50% accuracy (185 / 200) using a lightweight neural network — achieving 100% precision on healthy heartbeats with zero missed abnormal cases."
+  - "Diagnosed the main confusion pair (Aortic Stenosis vs. Mitral Valve Prolapse): averaging features over time hides *when* inside the heartbeat a murmur peaks, pointing directly toward time-ordered CNN/GRU models next."
 decisions:
-  - decision: "78-D MFCC + Δ + ΔΔ statistical pooling (`mean` & `std`)"
-    alternative: "Raw time-domain waveform samples fed directly into a dense network"
-    outcome: "Compressed variable-length PCG clips into fixed 78-D spectral/dynamic vectors, reaching 92.50% stratified accuracy — at the cost of losing beat-level temporal ordering."
-  - decision: "Stratified 80/20 evaluation split (`random_state=42`, 40 clips/class)"
-    alternative: "Earlier non-stratified split (`94.75%–95.5%` in academic report)"
-    outcome: "Eliminated class-count skew in the test set and exposed `AS` (`87.5%` F1) as the hardest class instead of masking per-class errors."
-  - decision: "Adaptive `pwelch` bandpass + `db6` SWT Shannon energy segmentation"
-    alternative: "Fixed amplitude thresholding on unfiltered stethoscope audio"
-    outcome: "Isolated S1/S2 acoustic peaks cleanly against low-frequency rumble and high-frequency hiss across recording gains."
-  - decision: "Compact 18,693-parameter MLP (`128 → 64 → 5`)"
-    alternative: "Large end-to-end 2D spectrogram CNN requiring heavy compute"
-    outcome: "Trained in seconds on CPU, deployed as a 252 KB Keras model, and runs real forward-pass inference natively in the browser below."
+  - decision: "Compact 78-feature MFCC summary (mean & spread)"
+    alternative: "Feeding raw audio waveforms directly into a deep network"
+    outcome: "Turned variable-length stethoscope clips into fixed 78-feature inputs and reached 92.50% accuracy on CPU, though time-averaging blurs systolic vs. diastolic murmur timing."
+  - decision: "Balanced 80/20 stratified test split (40 clips per class)"
+    alternative: "Earlier non-stratified split (94.75%–95.5% in academic report)"
+    outcome: "Prevented class-balance skew and gave an honest per-condition breakdown across all 5 classes."
+  - decision: "Adaptive bandpass + wavelet heartbeat isolation"
+    alternative: "Fixed volume thresholding on unfiltered stethoscope audio"
+    outcome: "Separated true S1/S2 heartbeats from low-frequency rumble and background hiss across varying recording levels."
+  - decision: "Lightweight 18,693-parameter neural network"
+    alternative: "Heavy 2D spectrogram CNN requiring GPU compute"
+    outcome: "Trains in seconds on CPU, exports as a 252 KB model, and runs real inference live in the browser below."
 ---
 
-## Pipeline Architecture (MATLAB DSP → TensorFlow/Keras)
-- **Dataset:** Yaseen et al. 5-class PCG heart sound benchmark (`1,000` `.wav` clips, `200` per class — raw audio excluded from git). Classes: **AS** (Aortic Stenosis), **MR** (Mitral Regurgitation), **MS** (Mitral Stenosis), **MVP** (Mitral Valve Prolapse), and **N** (Normal S1/S2).
-- **Signal Conditioning:** Peak normalization (`normalizeAudio.m`), optional adaptive `pwelch` FIR bandpass denoising (`denoise_and_normalize.m`), and multi-band `db6` Stationary Wavelet Transform level-4 Shannon-energy peak detection (`segment_heart_sounds.m`, dynamic `1.5×` moving-median threshold).
-- **Feature Vector:** `extractMfccFeat.m` uses a `25 ms` periodic Hann window with `10 ms` hop to compute 13 MFCCs plus first/second derivatives (`deltas.m`), concatenated and pooled into `[mean(1..39), std(1..39)]` → **78 features per clip**.
-- **Classifier:** `Input(78) → Dense(128, ReLU) → Dropout(0.2) → Dense(64, ReLU) → Dense(5, Softmax)` trained with Adam (`lr=0.001`, `epochs=20`, `batch_size=32`, `validation_split=0.2`).
+## How the System Works
+1. **Dataset (1,000 Heart Sound Clips):** Trained and tested on the public Yaseen et al. phonocardiogram benchmark — 200 recordings each across Normal (`N`) and four valve conditions: Aortic Stenosis (`AS`), Mitral Regurgitation (`MR`), Mitral Stenosis (`MS`), and Mitral Valve Prolapse (`MVP`).
+2. **Audio Cleanup & Feature Extraction (MATLAB):** Normalizes recording levels, filters out ambient noise outside the cardiac frequency band, isolates heartbeat cycles, and summarizes each clip into 78 spectral and rate-of-change descriptors.
+3. **Classification (TensorFlow / Keras):** A compact 3-layer neural network (`78 → 128 → 64 → 5`) predicts the condition in milliseconds.
 
-## Per-Class Verified Metrics (`n = 200`, Stratified)
+## Per-Class Verified Metrics (200 Holdout Recordings)
 | Class | Condition | Precision | Recall | F1-Score | Support |
 | --- | --- | --- | --- | --- | --- |
 | **AS** | Aortic Stenosis (systolic ejection murmur) | 87.5% | 87.5% | 87.5% | 40 |
@@ -92,8 +91,8 @@ decisions:
 | **Macro Avg** | **Overall Accuracy: 92.50% (185 / 200)** | **92.6%** | **92.5%** | **92.5%** | **200** |
 
 ## Limitations & Roadmap
-- **Academic prototype — not clinically validated:** Evaluated on a single 1,000-clip benchmark dataset with no external cross-dataset validation yet. Must not be used for medical diagnosis.
-- **Temporal pooling bottleneck:** Mean/std pooling loses beat-level ordering, explaining `AS ↔ MVP` overlap. Next steps in the repo roadmap include Python (`librosa`) feature extraction, **CirCor DigiScope (PhysioNet)** cross-dataset testing, and **2D Mel-Spectrogram CNN / CNN-GRU** sequence models.
+- **Academic prototype — not clinically validated:** Tested on a single 1,000-clip benchmark dataset without external hospital validation; not for clinical diagnosis.
+- **Next engineering step:** Replace time-averaged features with 2D spectrogram CNN / CNN-GRU sequence models and cross-test on the **CirCor DigiScope (PhysioNet)** dataset so murmur timing inside each beat is preserved.
 
 ## Team & Attribution
-B.E. Final-Year Project (*Dept. of Electronics & Communication Engineering, AITM Bhatkal*) supervised by **Prof. Shrishail Bhat**: **Zuraif Ahmed** (`2AB22EC046`), **Ahmed Nujaih** (`2AB22EC004`), **Hussain** (`2AB22EC015`), and **Syed Mohammed Afzan** (`2AB22EC041`).
+B.E. Final-Year Project (*Dept. of Electronics & Communication Engineering, AITM Bhatkal*) supervised by **Prof. Shrishail Bhat**: **Zuraif Ahmed**, **Ahmed Nujaih**, **Hussain**, and **Syed Mohammed Afzan**.
