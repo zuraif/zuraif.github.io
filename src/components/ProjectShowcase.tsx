@@ -143,6 +143,13 @@ export function ProjectShowcase({
               {project.title}
             </h1>
 
+            {/* First-Time Visitor Hook / Plain-English Pitch */}
+            {project.summary && (
+              <p className="mt-3 text-[15px] sm:text-[16px] leading-[1.6] text-[rgb(var(--g700))] max-w-[780px]">
+                {renderInline(project.summary)}
+              </p>
+            )}
+
             {/* Dedicated Role Sub-Line */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="micro-label px-2.5 py-0.5 rounded-md border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
@@ -348,25 +355,20 @@ export function ProjectShowcase({
         </>
       ) : hasCards ? (
         <ArchitectureGrid cards={project.architectureCards} />
-      ) : (
+      ) : project.bullets.length > 0 ? (
         <div className="mt-7 space-y-5">
           <div>
             <h2 className="text-[18px] font-semibold tracking-[-0.01em]">
-              Engineering Implementation
+              Key Highlights
             </h2>
-            <p className="mt-1.5 text-[14px] leading-[1.6] text-[rgb(var(--g700))] max-w-[820px]">
-              {renderInline(project.summary)}
-            </p>
-            {project.bullets.length > 0 && (
-              <ul className="mt-3 space-y-2 text-[14px] leading-[1.6] list-disc pl-5 max-w-[820px]">
-                {project.bullets.map((b) => (
-                  <li key={b}>{renderInline(b)}</li>
-                ))}
-              </ul>
-            )}
+            <ul className="mt-3 space-y-2 text-[14px] leading-[1.6] list-disc pl-5 max-w-[820px]">
+              {project.bullets.map((b) => (
+                <li key={b}>{renderInline(b)}</li>
+              ))}
+            </ul>
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Curated Markdown Sections */}
       {project.bodyMarkdown && (

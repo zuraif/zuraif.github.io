@@ -10,7 +10,7 @@ status: "INTER-COLLEGE FINALIST"
 pinned: true
 filterDomain: "EMBEDDED & RF"
 headlineMetric: "3-Sensor Real-Time Characterization + Threshold Filtering"
-summary: "Built a real-time embedded hardware loop combining ultrasonic, capacitive, and proximity sensors for multi-material characterization with threshold filtering to eliminate cross-talk."
+summary: "Smart bins fail when wet, metallic, and dry trash confuse single sensors. This embedded sorting loop fuses ultrasonic, capacitive, and proximity readings in real time to classify waste reliably."
 methodologyNote: "Multi-sensor fusion runs deterministically on the embedded loop; threshold filtering isolates material signatures from ambient sensor noise before streaming telemetry."
 tags: ["ULTRASONIC", "CAPACITIVE", "PROXIMITY", "THRESHOLD FILTER"]
 kpis:

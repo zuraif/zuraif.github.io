@@ -10,7 +10,7 @@ status: "ZERO-TOUCH ACTUATION"
 pinned: false
 filterDomain: "EMBEDDED & RF"
 headlineMetric: "IR Proximity + Time-Action Relay Pump Sync"
-summary: "Engineered a contactless water management system eliminating physical touchpoints via time-action control logic syncing infrared proximity sensors with relay-driven submersible pump actuators."
+summary: "Standard tap relays chatter and waste water when hands move quickly. This touch-free pump controller pairs infrared proximity sensing with timed hold logic for smooth, zero-contact water flow."
 methodologyNote: "Focused on reliable debounce and deterministic hold-window timing between IR proximity triggers and inductive relay driver stages."
 tags: ["IR PROXIMITY", "RELAY DRIVER", "TIME-ACTION LOGIC", "ACTUATION"]
 kpis:

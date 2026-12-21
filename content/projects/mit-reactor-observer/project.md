@@ -10,7 +10,7 @@ status: "VALIDATED ON LAB REACTOR"
 pinned: true
 filterDomain: "CONTROL & ML"
 headlineMetric: "4-Channel Real-Time Framework (Tr, Tj, Ca, Cb)"
-summary: "Built a 4-channel temperature and concentration monitoring framework and validated a disturbance-decoupled functional observer-residual model in real time on a lab-scale chemical reactor."
+summary: "Chemical reactors fail when hidden temperature or concentration drifts go unnoticed. This real-time observer tracks four reactor states from live lab sensors to isolate faults before they escalate."
 methodologyNote: "Sensor streams map through digital DAQ directly into analytical state estimators so recovery and fault-detection logic validate against live physical states."
 tags: ["STATE-SPACE", "MATLAB / SIMULINK", "DIGITAL DAQ", "FAULT ISOLATION"]
 kpis:

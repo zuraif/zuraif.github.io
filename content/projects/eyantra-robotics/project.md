@@ -10,7 +10,7 @@ status: "GAZEBO PHYSICS VERIFIED"
 pinned: false
 filterDomain: "ROBOTICS"
 headlineMetric: "Autonomous Pick-and-Place + Rigid-Body Gazebo Verification"
-summary: "Developed an autonomous pick-and-place navigation solution with modular control algorithms in Ubuntu, verifying path planning, trajectory execution, and rigid-body dynamics in Gazebo."
+summary: "Testing warehouse robot navigation directly on hardware risks collisions. This modular Ubuntu control stack verifies autonomous pick-and-place paths inside a full 3D Gazebo physics simulation first."
 methodologyNote: "Control nodes were kept modular inside Ubuntu so trajectory planning and rigid-body dynamics could be stress-tested under Gazebo physics prior to hardware execution."
 tags: ["UBUNTU", "GAZEBO SIM", "PATH PLANNING", "RIGID-BODY DYNAMICS"]
 kpis:

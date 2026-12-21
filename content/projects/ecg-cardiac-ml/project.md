@@ -12,7 +12,7 @@ filterDomain: "CONTROL & ML"
 repoUrl: "https://github.com/zuraif/ECG_MFCC_Classification"
 lastSyncedCommit: "5c188e7"
 headlineMetric: "92.50% Stratified Accuracy across 5 Cardiac Conditions (1,000 Clips)"
-summary: "Automated heart-sound (PCG) screening pipeline that cleans noisy stethoscope recordings, extracts 78 acoustic texture features in MATLAB, and classifies five cardiac conditions with 92.50% verified accuracy."
+summary: "Listening to a stethoscope takes years of clinical training. This project turns raw heart-sound recordings into an automated screening tool that cleans background noise and classifies five cardiac conditions with 92.50% accuracy."
 methodologyNote: "Evaluated on a stratified 80/20 holdout split (200 recordings, 40 per class) using the saved TensorFlow/Keras classifier (18,693 parameters). Earlier non-stratified report runs scored 94.75%–95.5%. Academic prototype only — not clinically validated."
 tags: ["MATLAB", "TENSORFLOW / KERAS", "MFCC + Δ + ΔΔ", "PCG AUDIO", "92.50% STRATIFIED"]
 kpis:
@@ -55,6 +55,13 @@ stages:
     src: "05-normalized-signal.jpg"
     caption: "Illustrative before/after peak normalization across 5 heart sound classes (simulated raw amplitudes shown in repo plot)"
     hint: "PREPROCESSING OVERVIEW"
+storySteps:
+  - step: "HOW IT WORKS // 3-STAGE PIPELINE"
+    title: "1. Clean & Isolate Heartbeats"
+    summary: "Toggle through the three stages of the pipeline to see how raw stethoscope audio turns into a five-class heart sound prediction."
+    slide1: "1. Clean Audio|05-normalized-signal.jpg|1. Clean & Isolate Heartbeats|Raw stethoscope clips vary wildly in volume and background room noise. MATLAB first normalizes each recording, filters out non-cardiac frequencies, and detects the primary S1/S2 heartbeat peaks.|Peak-normalizes amplitude across all 1,000 recordings so quiet and loud clips match.|Adaptive bandpass filter strips low rumble and high-frequency hiss.|Wavelet energy envelope pinpoints each heartbeat cycle cleanly."
+    slide2: "2. Acoustic Texture|03-mel-mfcc.jpg|2. Extract Acoustic Texture (MFCC)|Rather than feeding raw waveforms into a network, each cleaned clip is converted into 13 Mel-Frequency Cepstral Coefficients — a compact map of how the heart sound's pitch and timbre behave over time.|25 ms sliding windows capture short acoustic clicks and murmurs.|13 spectral coefficients summarize human-audible frequency bands.|Mean and spread collapse variable clip lengths into fixed inputs."
+    slide3: "3. Track Murmur Motion|04-delta-dynamics.png|3. Capture Murmur Changes & Classify|First and second derivatives measure how fast heart tones rise and fade, giving the 3-layer neural network 78 total features to distinguish Normal beats from AS, MR, MS, and MVP.|Velocity (Δ) and acceleration (ΔΔ) track murmur transitions.|Compact 18,693-parameter network runs inference in milliseconds.|Reaches 100% precision on Normal beats with zero missed abnormal cases."
 bullets:
   - "Removes stethoscope background noise and locates primary S1/S2 heartbeats using adaptive bandpass filtering and multi-band wavelet energy envelopes in MATLAB."
   - "Converts each cleaned heartbeat clip into a compact 78-number acoustic fingerprint (MFCC frequency bands plus how those frequencies shift over time)."
@@ -74,11 +81,6 @@ decisions:
     alternative: "Heavy 2D spectrogram CNN requiring GPU compute"
     outcome: "Trains in seconds on CPU, exports as a 252 KB model, and runs real inference live in the browser below."
 ---
-
-## How the System Works
-1. **Dataset (1,000 Heart Sound Clips):** Trained and tested on the public Yaseen et al. phonocardiogram benchmark — 200 recordings each across Normal (`N`) and four valve conditions: Aortic Stenosis (`AS`), Mitral Regurgitation (`MR`), Mitral Stenosis (`MS`), and Mitral Valve Prolapse (`MVP`).
-2. **Audio Cleanup & Feature Extraction (MATLAB):** Normalizes recording levels, filters out ambient noise outside the cardiac frequency band, isolates heartbeat cycles, and summarizes each clip into 78 spectral and rate-of-change descriptors.
-3. **Classification (TensorFlow / Keras):** A compact 3-layer neural network (`78 → 128 → 64 → 5`) predicts the condition in milliseconds.
 
 ## Per-Class Verified Metrics (200 Holdout Recordings)
 | Class | Condition | Precision | Recall | F1-Score | Support |

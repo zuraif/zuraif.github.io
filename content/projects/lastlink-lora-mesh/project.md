@@ -12,7 +12,7 @@ filterDomain: "EMBEDDED & RF"
 repoUrl: "https://github.com/zuraif/LASTLINK"
 liveUrl: "assets/lastlink/lastlink-twin.html"
 headlineMetric: "Symmetric 433 MHz LoRa Mesh, Shield v5.0 KiCad PCB & 44-Byte Binary Protocol"
-summary: "Infrastructure-independent, peer-to-peer emergency mesh handheld built on ESP32 and 433 MHz LoRa (SX1278 / Ra-02) with NEO-6M GPS, 0.96\" I2C OLED, a custom 2-layer Shield v5.0 KiCad PCB, and an interactive browser digital twin."
+summary: "When disasters or remote terrain knock out cell towers, smartphones go dark. LastLink turns any phone into an off-grid emergency messenger that relays GPS SOS alerts across a 433 MHz LoRa radio mesh."
 methodologyNote: "Every handheld unit runs identical symmetric C++ firmware on `Arduino-ESP32 Core 3.x`, functioning simultaneously as a field node, autonomous multi-hop relay via `DIO0` Light-Sleep interrupts, and offline `192.168.4.1` Wi-Fi triage portal."
 tags: ["ESP32", "LORA 433 MHZ", "KICAD 8 PCB", "44B PROTOCOL", "DIGITAL TWIN"]
 kpis:
