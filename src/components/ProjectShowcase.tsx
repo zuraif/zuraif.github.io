@@ -336,7 +336,10 @@ export function ProjectShowcase({
             </section>
           }
         >
-          <MfccInferenceLab />
+          <MfccInferenceLab
+            images={project.images}
+            onZoomImage={(img) => setZoomed(img)}
+          />
         </Suspense>
       )}
 
