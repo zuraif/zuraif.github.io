@@ -135,23 +135,27 @@ export function ProjectShowcase({
         </div>
       </div>
 
-      {/* Hero Title, Dedicated Role Line, Single-Row Tech Tags & Baseline Action Buttons */}
-      <header className="mt-6">
+      {/* Hero Title, Editorial Lead Pitch, Role/Tags & Action Buttons */}
+      <header className="mt-6 space-y-4">
+        <div>
+          <h1 className="font-display text-[30px] sm:text-[40px] lg:text-[46px] leading-[1.03] tracking-[-0.02em]">
+            {project.title}
+          </h1>
+
+          {project.summary && (
+            <p
+              className="mt-4 pl-4 border-l-2 text-[15.5px] sm:text-[17px] leading-[1.58] text-[rgb(var(--ink))]/90 max-w-[820px]"
+              style={{ borderLeftColor: 'var(--water-2)' }}
+            >
+              {renderInline(project.summary)}
+            </p>
+          )}
+        </div>
+
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[30px] sm:text-[40px] lg:text-[46px] leading-[1.03] tracking-[-0.02em]">
-              {project.title}
-            </h1>
-
-            {/* First-Time Visitor Hook / Plain-English Pitch */}
-            {project.summary && (
-              <p className="mt-3 text-[15px] sm:text-[16px] leading-[1.6] text-[rgb(var(--g700))] max-w-[780px]">
-                {renderInline(project.summary)}
-              </p>
-            )}
-
             {/* Dedicated Role Sub-Line */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="micro-label px-2.5 py-0.5 rounded-md border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))]">
                 {project.role}
               </span>
