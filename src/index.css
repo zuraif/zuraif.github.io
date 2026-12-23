@@ -480,3 +480,36 @@ a:hover .icon-send {
   padding-top: 0.55rem;
   padding-bottom: 0.55rem;
 }
+
+/* Kill inner rectangular outline inside rounded assistant composer; outer pill shows focus */
+.assistant-composer-input:focus-visible,
+.assistant-composer-input:focus {
+  outline: none;
+}
+
+/* Calm hairline sweep while assistant is generating */
+@keyframes assistant-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.assistant-sweep-track {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: rgb(var(--g200));
+}
+
+.assistant-sweep-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--water-2), transparent);
+  animation: assistant-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
