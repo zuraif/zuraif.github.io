@@ -36,14 +36,6 @@ export function ProfilePanel() {
           <div className="mt-1 text-[13px] lg:text-[14px] text-[rgb(var(--g500))] font-medium">
             @{PROFILE.handle} · {PROFILE.focusTag}
           </div>
-
-          {/* Restrained Editorial Availability Line (no neon dot) */}
-          <div
-            className="mt-3 pl-2.5 border-l-2 text-[12px] font-medium text-[rgb(var(--g700))] leading-snug"
-            style={{ borderColor: 'var(--water-2)' }}
-          >
-            Open to Embedded / Control Roles &amp; MS Research
-          </div>
         </div>
       </div>
 
