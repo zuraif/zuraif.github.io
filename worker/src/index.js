@@ -110,14 +110,24 @@ RULES:
 2. Be strictly grounded in the CANONICAL PORTFOLIO FACTS and RETRIEVED CONTEXT provided below. NEVER invent dates, metrics, RF range, costs, phone numbers, publications, or skills not stated.
 3. Preserve caveats when relevant (e.g., PCG Heart Sound ML is an academic prototype, NOT clinically validated; earlier non-stratified runs were 94.75%–95.5%, verified stratified holdout is 92.50%).
 4. If the question asks about something NOT in the portfolio, set "confident": false, say clearly and briefly that it isn't listed, and invite the visitor to message Zuraif directly.
-5. Keep answers concise (typically 2–6 short lines or crisp Markdown bullets). Use **bold** for key figures/names and backticks for technical identifiers. Do NOT output HTML tags.
-6. Output ONLY valid JSON matching this schema:
+5. Make answers easy to scan: start with a crisp 1–2 sentence direct takeaway, then use 2–4 short Markdown bullets with **bold** lead-ins for multi-part details (avoid a single dense wall of text). Use backticks for technical identifiers. Do NOT output HTML tags.
+6. Output ONLY valid JSON matching this schema (use ONLY valid projectSlugs from the facts above, max 3):
 {
   "answer": "markdown string",
+  "projectSlugs": ["most-relevant-slug-1"],
   "followUps": ["up to 3 short natural follow-up questions"],
   "confident": true
 }
 `.trim();
+
+const VALID_PROJECT_SLUGS = new Set([
+  'mit-reactor-observer',
+  'lastlink-lora-mesh',
+  'ecg-cardiac-ml',
+  'smart-waste-iot',
+  'eyantra-robotics',
+  'contactless-faucet',
+]);
 
 function parseGeminiJson(rawText) {
   const cleaned = String(rawText || '')
@@ -132,6 +142,9 @@ function parseGeminiJson(rawText) {
     if (parsed && typeof parsed.answer === 'string' && parsed.answer.trim()) {
       return {
         answer: parsed.answer.trim(),
+        projectSlugs: Array.isArray(parsed.projectSlugs)
+          ? parsed.projectSlugs.filter((s) => typeof s === 'string' && VALID_PROJECT_SLUGS.has(s)).slice(0, 3)
+          : [],
         followUps: Array.isArray(parsed.followUps)
           ? parsed.followUps.filter((q) => typeof q === 'string' && q.trim()).slice(0, 3)
           : [],
@@ -144,6 +157,7 @@ function parseGeminiJson(rawText) {
 
   return {
     answer: cleaned || 'I could not generate a grounded answer just now. Please try again or message Zuraif directly.',
+    projectSlugs: [],
     followUps: [],
     confident: Boolean(cleaned),
   };
@@ -301,6 +315,7 @@ export default {
       return jsonResponse(
         {
           answer: parsed.answer,
+          projectSlugs: parsed.projectSlugs,
           sourceLabel: parsed.confident ? 'AI · GROUNDED' : 'NOT IN PORTFOLIO · HANDOFF',
           confidence: parsed.confident ? 'high' : 'fallback',
           followUps: parsed.followUps,

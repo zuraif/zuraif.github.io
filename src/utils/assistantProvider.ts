@@ -1,5 +1,6 @@
+import { PROJECTS } from '../data/portfolio';
 import { answerLocally, retrieveContextChunks } from './assistantEngine';
-import type { AssistantMessage, AssistantResponse } from './assistantTypes';
+import type { AssistantAction, AssistantMessage, AssistantResponse } from './assistantTypes';
 
 /**
  * Optional future remote proxy URL (e.g. a Cloudflare Worker wrapping Gemini API).
@@ -44,27 +45,40 @@ export async function askPortfolioAssistant(
       throw new Error(`HTTP ${res.status}`);
     }
 
-    const data = (await res.json()) as Partial<AssistantResponse>;
+    const data = (await res.json()) as Partial<AssistantResponse> & { projectSlugs?: unknown };
     if (!data.answer || typeof data.answer !== 'string') {
       throw new Error('Malformed proxy response');
     }
 
     const isFallback = data.confidence === 'fallback';
-    const fallbackActions = isFallback
+    const slugActions: AssistantAction[] = Array.isArray(data.projectSlugs)
+      ? data.projectSlugs
+          .filter((s): s is string => typeof s === 'string')
+          .map((slug) => PROJECTS.find((p) => p.slug === slug))
+          .filter((p): p is NonNullable<typeof p> => Boolean(p))
+          .slice(0, 3)
+          .map((p) => ({ label: `Open ${p.shortTitle}`, kind: 'project' as const, target: p.slug }))
+      : [];
+
+    const fallbackActions: AssistantAction[] = isFallback
       ? [
-          { label: 'Send Question to Zuraif', kind: 'message' as const, target: question },
-          { label: 'Browse All Projects', kind: 'tab' as const, target: 'projects' },
+          { label: 'Send Question to Zuraif', kind: 'message', target: question },
+          { label: 'Browse All Projects', kind: 'tab', target: 'projects' },
         ]
-      : local.actions;
+      : slugActions.length > 0
+        ? slugActions
+        : local.actions.slice(0, 3);
 
     return {
       answer: data.answer,
       sourceLabel: data.sourceLabel || (isFallback ? 'NOT IN PORTFOLIO · HANDOFF' : 'AI · GROUNDED'),
       confidence: data.confidence || 'high',
       engine: 'remote',
-      actions: Array.isArray(data.actions) && data.actions.length > 0 ? data.actions : fallbackActions,
-      followUps: Array.isArray(data.followUps) && data.followUps.length > 0 ? data.followUps : local.followUps,
-      activeProjectSlug: data.activeProjectSlug ?? local.activeProjectSlug,
+      actions: Array.isArray(data.actions) && data.actions.length > 0 ? data.actions.slice(0, 3) : fallbackActions,
+      followUps: Array.isArray(data.followUps) && data.followUps.length > 0 ? data.followUps.slice(0, 3) : local.followUps.slice(0, 3),
+      activeProjectSlug:
+        data.activeProjectSlug ??
+        (slugActions[0]?.target || local.activeProjectSlug),
       handoffQuery: data.handoffQuery ?? (isFallback ? question : undefined),
     };
   } catch {

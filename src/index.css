@@ -432,3 +432,51 @@ a:hover .icon-send {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Scoped high-readability prose inside the Portfolio Assistant drawer */
+.assistant-prose > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.assistant-prose p,
+.assistant-prose li {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: rgba(var(--ink), 0.92);
+}
+.assistant-prose ul {
+  margin-top: 0;
+  padding-left: 1.2rem;
+}
+.assistant-prose ul > li + li {
+  margin-top: 0.45rem;
+}
+.assistant-prose li::marker {
+  color: rgb(var(--g400));
+}
+.assistant-prose strong {
+  color: rgb(var(--ink));
+  font-weight: 600;
+}
+.assistant-prose code {
+  border-color: transparent;
+  background-color: rgb(var(--g100));
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.assistant-prose h3,
+.assistant-prose h4 {
+  padding-top: 0.25rem;
+  color: rgb(var(--ink));
+}
+.assistant-prose table {
+  font-size: 13px;
+}
+.assistant-prose th,
+.assistant-prose td {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
