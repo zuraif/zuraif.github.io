@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, Moon, Search, Sun, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import { EXPERIENCES, PROFILE, PROJECTS, STACK_ROWS, type StackToken } from '../data/portfolio';
 import { copyToClipboard, toggleThemeWithTransition } from '../utils/theme';
 import type { TabId } from './DashboardHeader';
@@ -19,6 +19,7 @@ interface CommandModalProps {
   onOpenProject: (slug: string) => void;
   onSelectTab: (tab: TabId) => void;
   onOpenMessage: () => void;
+  onAskAssistant?: (query?: string) => void;
   onFilterByToken: (token: StackToken) => void;
   isDark: boolean;
 }
@@ -29,6 +30,7 @@ export function CommandModal({
   onOpenProject,
   onSelectTab,
   onOpenMessage,
+  onAskAssistant,
   onFilterByToken,
   isDark,
 }: CommandModalProps) {
@@ -112,6 +114,17 @@ export function CommandModal({
         },
       },
       {
+        id: 'act-assistant',
+        group: 'Action',
+        title: 'Ask Portfolio Assistant (Local)',
+        subtitle: 'Open Q&A drawer grounded in projects, stack, DRDO & role fit (⌘/)',
+        keywords: 'ask assistant chat chatbot qa ai help question',
+        run: () => {
+          onClose();
+          onAskAssistant?.();
+        },
+      },
+      {
         id: 'act-message',
         group: 'Action',
         title: 'Message Zuraif',
@@ -144,15 +157,33 @@ export function CommandModal({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items.slice(0, 12);
-    return items
+    const matches = items
       .filter(
         (item) =>
           item.title.toLowerCase().includes(q) ||
           item.subtitle.toLowerCase().includes(q) ||
           item.keywords.toLowerCase().includes(q)
       )
-      .slice(0, 14);
-  }, [items, query]);
+      .slice(0, 13);
+
+    if (onAskAssistant) {
+      const askItem: CommandItem = {
+        id: 'act-ask-query',
+        group: 'Action',
+        title: `Ask Assistant: "${query.trim()}"`,
+        subtitle: 'Answer this question locally from portfolio docs & curated FAQs',
+        keywords: q,
+        run: () => {
+          const asked = query.trim();
+          onClose();
+          onAskAssistant(asked);
+        },
+      };
+      return matches.length > 0 ? [...matches, askItem] : [askItem];
+    }
+
+    return matches;
+  }, [items, onAskAssistant, onClose, query]);
 
   useEffect(() => {
     if (open) {
@@ -267,6 +298,8 @@ export function CommandModal({
                   <span className="shrink-0">
                     {isCopied ? (
                       <Check className="w-3.5 h-3.5" />
+                    ) : item.id === 'act-assistant' || item.id === 'act-ask-query' ? (
+                      <MessageSquare className="w-3.5 h-3.5" />
                     ) : item.id === 'act-copy-email' ? (
                       <Copy className="w-3.5 h-3.5" />
                     ) : item.id === 'act-theme' ? (

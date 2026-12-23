@@ -15,6 +15,8 @@ const FORMSUBMIT_URL = `https://formsubmit.co/ajax/${PROFILE.email}`;
 interface MessageViewProps {
   onBack: () => void;
   modalOpen?: boolean;
+  initialBody?: string;
+  initialTopic?: string;
 }
 
 /**
@@ -22,15 +24,31 @@ interface MessageViewProps {
  * Submits via FormSubmit.co AJAX into `zuraifruk@gmail.com`, with `Open in Gmail`
  * web compose and clipboard copy fallbacks.
  */
-export function MessageView({ onBack, modalOpen = false }: MessageViewProps) {
+export function MessageView({
+  onBack,
+  modalOpen = false,
+  initialBody,
+  initialTopic,
+}: MessageViewProps) {
   const [name, setName] = useState('');
   const [replyTo, setReplyTo] = useState('');
-  const [topic, setTopic] = useState<string>(TOPICS[0]);
-  const [body, setBody] = useState('');
+  const [topic, setTopic] = useState<string>(
+    initialTopic && TOPICS.includes(initialTopic as (typeof TOPICS)[number])
+      ? initialTopic
+      : TOPICS[0]
+  );
+  const [body, setBody] = useState(initialBody ?? '');
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sent' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (initialBody !== undefined) setBody(initialBody);
+    if (initialTopic && TOPICS.includes(initialTopic as (typeof TOPICS)[number])) {
+      setTopic(initialTopic);
+    }
+  }, [initialBody, initialTopic]);
 
   useEffect(() => {
     if (modalOpen) return;

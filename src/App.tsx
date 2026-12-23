@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AssistantPanel } from './components/AssistantPanel';
 import { CommandModal } from './components/CommandModal';
 import { DashboardHeader, type TabId } from './components/DashboardHeader';
 import { MessageView } from './components/MessageView';
@@ -28,6 +29,9 @@ export function App() {
   const [messageOpen, setMessageOpen] = useState<boolean>(initial.message);
   const [tokenFilter, setTokenFilter] = useState<StackToken | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantQuery, setAssistantQuery] = useState<string | null>(null);
+  const [messagePrefill, setMessagePrefill] = useState<{ body?: string; topic?: string } | null>(null);
   const [isDark, setIsDark] = useState(() => getCurrentTheme() === 'dark');
   const isViewingProjectRef = useRef(Boolean(initial.slug));
   isViewingProjectRef.current = Boolean(openProjectSlug);
@@ -52,11 +56,17 @@ export function App() {
     });
   }, []);
 
-  const openMessage = useCallback(() => {
+  const openMessage = useCallback((prefillBody?: string, topic?: string) => {
     setOpenProjectSlug(null);
+    setMessagePrefill(prefillBody || topic ? { body: prefillBody, topic } : null);
     setMessageOpen(true);
     window.location.hash = '#/message';
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const openAssistantWithQuery = useCallback((query?: string) => {
+    setAssistantQuery(query?.trim() ? query.trim() : null);
+    setAssistantOpen(true);
   }, []);
 
   const handleFilterByToken = useCallback((token: StackToken) => {
@@ -79,7 +89,12 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setAssistantOpen(false);
         setSearchOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault();
+        setSearchOpen(false);
+        setAssistantOpen((prev) => !prev);
       }
     };
 
@@ -112,7 +127,9 @@ export function App() {
         {messageOpen ? (
           <MessageView
             onBack={() => selectTab(activeTab)}
-            modalOpen={searchOpen}
+            modalOpen={searchOpen || assistantOpen}
+            initialBody={messagePrefill?.body}
+            initialTopic={messagePrefill?.topic}
           />
         ) : activeProject ? (
           <ProjectShowcase
@@ -120,7 +137,7 @@ export function App() {
             onBack={() => selectTab(activeTab)}
             onAllProjects={() => selectTab('projects')}
             onSelectProject={openProject}
-            modalOpen={searchOpen}
+            modalOpen={searchOpen || assistantOpen}
           />
         ) : (
           <>
@@ -181,9 +198,22 @@ export function App() {
         onClose={() => setSearchOpen(false)}
         onOpenProject={openProject}
         onSelectTab={selectTab}
-        onOpenMessage={openMessage}
+        onOpenMessage={() => openMessage()}
+        onAskAssistant={openAssistantWithQuery}
         onFilterByToken={handleFilterByToken}
         isDark={isDark}
+      />
+
+      <AssistantPanel
+        open={assistantOpen}
+        initialQuery={assistantQuery}
+        onConsumeInitialQuery={() => setAssistantQuery(null)}
+        onOpen={() => setAssistantOpen(true)}
+        onClose={() => setAssistantOpen(false)}
+        onOpenProject={openProject}
+        onSelectTab={selectTab}
+        onFilterByToken={handleFilterByToken}
+        onHandoffMessage={openMessage}
       />
     </div>
   );

@@ -1,0 +1,739 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "name": "Portfolio Assistant",
+    "subtitle": "Grounded Q&A on Zuraif Ahmed's engineering work",
+    "greeting": "Ask about Zuraif Ahmed's projects, hardware architecture, control systems research, DSP/ML methodology, or technical stack. Everything here is grounded directly in his portfolio data and case studies.",
+    "scopeNote": "Local engine powered by content/assistant/knowledge.json + live project Markdown.",
+    "fallbackMessage": "That detail is not listed in Zuraif's portfolio. You can browse the Projects or Stack tabs, check his resume, or send him a direct message for specifics.",
+    "starterQuestions": [
+      "What are Zuraif's flagship engineering projects?",
+      "How does LastLink's 44-byte LoRa protocol and Shield v5.0 PCB work?",
+      "What did Zuraif build during his MIT Manipal research internship?",
+      "Why is PCG Heart Sound ML reported at 92.50% instead of 95.5%?",
+      "Which projects demonstrate PCB design, CAD, and embedded C/C++?",
+      "How does Zuraif fit an Embedded Firmware or Control Systems role?"
+    ]
+  },
+  "synonyms": {
+    "lastlink": ["last link", "lora", "433 mhz", "mesh", "sx1278", "ra-02", "off-grid", "sos messenger", "shield v5", "digital twin"],
+    "mit_reactor": ["mit", "manipal", "reactor", "observer", "fault isolation", "daq", "disturbance-decoupled", "chemical reactor", "tr tj ca cb"],
+    "pcg_ml": ["ecg", "pcg", "heart sound", "cardiac", "stethoscope", "mfcc", "murmur", "keras", "tensorflow", "dnn", "aitm", "bhatkal"],
+    "smart_waste": ["waste", "smart bin", "trash", "ultrasonic", "capacitive", "sensor fusion", "sorting", "inter-college finalist"],
+    "eyantra": ["e-yantra", "iit bombay", "iit-b", "robotics", "gazebo", "pick-and-place", "ubuntu", "navigation", "rigid-body"],
+    "contactless_faucet": ["faucet", "tap", "water pump", "ir proximity", "relay chatter", "zero-touch", "touchless"],
+    "drdo": ["drdo", "lrde", "radar", "top 80", "national selection", "paid research internship"],
+    "education": ["degree", "university", "college", "vtu", "belagavi", "gpa", "cgpa", "grades", "coursework", "graduation", "b.tech", "ece"],
+    "leadership": ["forum head", "ece forum", "300+", "hackathon", "workshops", "symposia", "student teams", "management"],
+    "pcb_cad": ["pcb", "kicad", "cad", "cadquery", "onshape", "enclosure", "3d print", "acrylic", "laser", "dxf", "step", "techpack", "tht"],
+    "protocols": ["uart", "spi", "i2c", "ble", "can", "softap", "wifi", "192.168.4.1", "fnv-1a", "mac", "binary frame"],
+    "mcu_hardware": ["esp32", "stm32", "nodemcu", "raspberry pi", "rpi", "microcontroller", "mcu", "neo-6m", "gps", "gnss", "tp4056", "oled"],
+    "control_systems": ["control", "state-space", "simulink", "pid", "feedback", "residual", "estimator", "labview", "numerical modeling"],
+    "programming": ["c", "c++", "cpp", "embedded c", "python", "matlab", "assembly", "verilog", "hdl", "firmware", "code"],
+    "power_sleep": ["battery", "lipo", "103450", "light sleep", "0.8 ma", "dio0", "wake", "interrupt", "low power"],
+    "contact": ["email", "resume", "cv", "github", "linkedin", "hire", "reach out", "location", "bangalore"],
+    "caveats": ["clinical", "validation", "stratified", "non-stratified", "holdout", "limitations", "roadmap", "physionet", "circor"]
+  },
+  "entries": [
+    {
+      "id": "profile-who-is-zuraif",
+      "title": "Who Is Zuraif Ahmed",
+      "category": "PROFILE",
+      "priority": 10,
+      "questionVariants": [
+        "Who is Zuraif Ahmed?",
+        "Give me a quick overview of Zuraif's background.",
+        "What does Zuraif specialize in?",
+        "Tell me about Zuraif's engineering profile.",
+        "What is Zuraif's core focus?"
+      ],
+      "keywords": ["who", "zuraif", "profile", "about", "bio", "summary", "focus", "overview", "bangalore"],
+      "answer": "**Zuraif Ahmed** is an Electronics & Communication Engineer based in **Bangalore, Karnataka, India**, focused on **Control Systems, Embedded Systems, and Signal ML**.\n\n- **Core work:** Real-time state observers, custom RF hardware, and signal-processing pipelines — spanning KiCad PCBs and ESP32 firmware to MATLAB/Simulink and Python control/ML models.\n- **Academic standing:** B.Tech. in Electronics & Communication Engineering from **Visvesvaraya Technological University (VTU), Belagavi** (`9.00 / 10` GPA, First Class with Distinction, Oct 2022 – June 2026).\n- **Research & recognition:** 8-month on-site Research Intern at **MIT Manipal** (Jan – Aug 2026) and **Top 80 nationwide** selection for a paid research internship at **DRDO LRDE**.",
+      "projectSlugs": ["mit-reactor-observer", "lastlink-lora-mesh", "ecg-cardiac-ml"],
+      "actions": [
+        { "label": "View Overview", "kind": "tab", "target": "overview" },
+        { "label": "Open Resume PDF", "kind": "url", "target": "resume.pdf" },
+        { "label": "Browse Projects", "kind": "tab", "target": "projects" }
+      ],
+      "followUps": [
+        "What are Zuraif's flagship engineering projects?",
+        "What did Zuraif work on at MIT Manipal?",
+        "What is Zuraif's technical stack?"
+      ]
+    },
+    {
+      "id": "education-vtu-gpa-coursework",
+      "title": "Education, GPA & Coursework",
+      "category": "EDUCATION",
+      "priority": 9,
+      "questionVariants": [
+        "What is Zuraif's education background?",
+        "What is Zuraif's GPA and university?",
+        "When does Zuraif graduate?",
+        "What coursework has Zuraif completed?",
+        "Where did Zuraif study?"
+      ],
+      "keywords": ["education", "degree", "vtu", "belagavi", "gpa", "9.00", "distinction", "coursework", "graduation", "2026"],
+      "answer": "Zuraif is completing a **B.Tech. in Electronics & Communication Engineering** at **Visvesvaraya Technological University (VTU) — Belagavi, Karnataka, India** (**Oct 2022 – June 2026**).\n\n- **GPA:** `9.00 / 10` (**First Class with Distinction**)\n- **Final-Year Project Institution:** B.E. Final-Year Project (*PCG Heart Sound Classification*) completed at **Anjuman Institute of Technology and Management (AITM), Bhatkal**.\n- **Core Coursework:**\n  - Control Systems, Signals and Systems, Digital Signal Processing\n  - Embedded Systems, Microprocessors & Microcontrollers, IoT\n  - Network Analysis, Communication Engineering, Advanced Applied Mathematics",
+      "projectSlugs": ["ecg-cardiac-ml", "mit-reactor-observer"],
+      "actions": [
+        { "label": "View Overview", "kind": "tab", "target": "overview" },
+        { "label": "Open Resume PDF", "kind": "url", "target": "resume.pdf" }
+      ],
+      "followUps": [
+        "What leadership roles has Zuraif held at university?",
+        "Tell me about Zuraif's B.E. final-year project.",
+        "What research internships has Zuraif completed?"
+      ]
+    },
+    {
+      "id": "leadership-ece-forum",
+      "title": "Leadership: ECE Department Forum Head",
+      "category": "LEADERSHIP",
+      "priority": 8,
+      "questionVariants": [
+        "Does Zuraif have leadership experience?",
+        "What did Zuraif do as Department Forum Head?",
+        "Has Zuraif managed student teams or hackathons?",
+        "Tell me about Zuraif's extracurricular leadership."
+      ],
+      "keywords": ["leadership", "forum", "head", "ece", "300+", "teams", "hackathons", "workshops", "symposia", "vtu"],
+      "answer": "Zuraif served as **Department Forum Head** for the **ECE Department — VTU Belagavi** (**2025 – 2026**).\n\n- Managed cross-functional student teams (**300+**) across the department.\n- Coordinated technical resource logistics for department-wide **hackathons**, **hardware workshops**, and **academic symposia**.",
+      "projectSlugs": [],
+      "actions": [
+        { "label": "View Overview", "kind": "tab", "target": "overview" },
+        { "label": "Open LinkedIn", "kind": "url", "target": "https://www.linkedin.com/in/ahmed-zuraif" }
+      ],
+      "followUps": [
+        "What is Zuraif's education and GPA?",
+        "What national competitions or selections has Zuraif achieved?",
+        "How can I contact Zuraif?"
+      ]
+    },
+    {
+      "id": "contact-resume-links",
+      "title": "Contact, Resume & Social Links",
+      "category": "CONTACT",
+      "priority": 10,
+      "questionVariants": [
+        "How can I contact Zuraif?",
+        "Where can I download Zuraif's resume?",
+        "What is Zuraif's email, GitHub, or LinkedIn?",
+        "Where is Zuraif located?"
+      ],
+      "keywords": ["contact", "email", "resume", "cv", "github", "linkedin", "reach", "message", "location", "bangalore"],
+      "answer": "You can reach **Zuraif Ahmed** (**Bangalore, Karnataka, India**) through any of the following channels:\n\n- **Email:** `zuraifruk@gmail.com`\n- **Resume:** Available directly via `resume.pdf`\n- **GitHub:** `https://github.com/zuraif`\n- **LinkedIn:** `https://www.linkedin.com/in/ahmed-zuraif`\n\nYou can also send a direct message right from the portfolio for embedded/control roles, MS research collaborations, or LastLink hardware inquiries.",
+      "projectSlugs": [],
+      "actions": [
+        { "label": "Open Resume PDF", "kind": "url", "target": "resume.pdf" },
+        { "label": "Message: Embedded / Control", "kind": "message", "target": "Embedded / Control Role" },
+        { "label": "GitHub Profile", "kind": "url", "target": "https://github.com/zuraif" },
+        { "label": "LinkedIn Profile", "kind": "url", "target": "https://www.linkedin.com/in/ahmed-zuraif" }
+      ],
+      "followUps": [
+        "Which engineering roles is Zuraif the strongest fit for?",
+        "What open-source code and live demos can I inspect?"
+      ]
+    },
+    {
+      "id": "availability-inquiry-topics",
+      "title": "Collaboration & Role Inquiries",
+      "category": "AVAILABILITY",
+      "priority": 8,
+      "questionVariants": [
+        "Is Zuraif open to roles or research collaboration?",
+        "When is Zuraif graduating?",
+        "How do I inquire about hiring Zuraif or collaborating on research?",
+        "Can I reach out about LastLink or MS research?"
+      ],
+      "keywords": ["availability", "hiring", "roles", "ms", "research", "collaboration", "graduating", "timeline", "inquiry"],
+      "answer": "Zuraif's B.Tech. graduation window is **Oct 2022 – June 2026**, and his on-site research internship at **MIT Manipal** runs **Jan 2026 – Aug 2026**.\n\nThe portfolio does not list specific start dates, compensation expectations, or relocation terms, so the fastest way to discuss timing is to send a direct message under the relevant topic:\n- **Embedded / Control Role**\n- **MS Research Collaboration**\n- **LastLink / Hardware Inquiry**\n- **General Message**",
+      "projectSlugs": ["mit-reactor-observer", "lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Embedded / Control Role", "kind": "message", "target": "Embedded / Control Role" },
+        { "label": "MS Research Collaboration", "kind": "message", "target": "MS Research Collaboration" },
+        { "label": "LastLink / Hardware Inquiry", "kind": "message", "target": "LastLink / Hardware Inquiry" }
+      ],
+      "followUps": [
+        "How can I download Zuraif's resume?",
+        "Which engineering roles fit Zuraif's portfolio best?"
+      ]
+    },
+    {
+      "id": "lastlink-overview",
+      "title": "LastLink: Decentralized 433 MHz LoRa Mesh Overview",
+      "category": "PROJECT",
+      "priority": 10,
+      "questionVariants": [
+        "What is LastLink?",
+        "Explain the LastLink LoRa mesh project.",
+        "How does LastLink work without cell towers or internet?",
+        "What makes LastLink's firmware symmetric?"
+      ],
+      "keywords": ["lastlink", "lora", "433", "mesh", "emergency", "sos", "off-grid", "symmetric", "softap", "192.168.4.1"],
+      "answer": "**LastLink** (2026) is an independent, off-grid **433 MHz LoRa** emergency mesh system that lets standard smartphones pair over local Wi-Fi to broadcast GPS SOS alerts with zero cell towers, internet, or SIM cards.\n\n- **100% Symmetric C++ Firmware (`LASTLINK.cpp`):** Every handheld unit runs identical firmware on `Arduino-ESP32 Core 3.x`, acting simultaneously as a field node, an autonomous multi-hop relay, and an offline `192.168.4.1` Wi-Fi triage portal.\n- **Key Engineering Decision:** Choosing symmetric peer-to-peer firmware over an asymmetric base-station vs. client split means any unit can originate alerts, relay traffic, or host the triage portal.\n- **Deliverables:** Custom 2-layer **KiCad 8 Shield v5.0** PCB (`65 × 118 mm`), parametric CAD enclosure + 3 mm laser-cut acrylic lid, 3-sheet ISO 128 A3 TechPack PDF, and an interactive browser **Digital Twin**.",
+      "projectSlugs": ["lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "Launch Digital Twin", "kind": "url", "target": "assets/lastlink/lastlink-twin.html" },
+        { "label": "View GitHub Repo", "kind": "url", "target": "https://github.com/zuraif/LASTLINK" }
+      ],
+      "followUps": [
+        "How is LastLink's 44-byte binary LoRa frame structured?",
+        "How does LastLink handle Light Sleep and DIO0 wake?",
+        "Tell me about the KiCad Shield v5.0 PCB design."
+      ]
+    },
+    {
+      "id": "lastlink-protocol-frame",
+      "title": "LastLink 44-Byte Binary Protocol & Controlled Flooding",
+      "category": "PROTOCOL",
+      "priority": 9,
+      "questionVariants": [
+        "How does LastLink's 44-byte binary packet work?",
+        "Why did Zuraif use a binary LoRaPacket instead of JSON?",
+        "How does LastLink prevent mesh broadcast storms or duplicates?",
+        "How are LastLink packets authenticated?"
+      ],
+      "keywords": ["44-byte", "44b", "lorapacket", "binary", "protocol", "fnv-1a", "mac", "ring buffer", "backoff", "flooding", "gps"],
+      "answer": "Every LastLink node transmits a fixed **44-byte packed binary `LoRaPacket`** over 433 MHz LoRa (`SX1278` / `Ra-02`).\n\n- **Compact Framing & Precision:** Packs fixed-point GPS coordinates (**1.1 cm precision**) and a **keyed FNV-1a MAC** for packet authentication, chosen over verbose JSON/ASCII payloads to minimize airtime and battery draw.\n- **Controlled Flooding:**\n  - **Duplicate Guard:** `32-entry ring buffer` prevents nodes from endlessly re-broadcasting seen frames.\n  - **Relay Backoff:** Randomized `60–240 ms` delay avoids multi-hop collisions without requiring central infrastructure.",
+      "projectSlugs": ["lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "Filter LoRa Stack", "kind": "stack", "target": "lora" },
+        { "label": "View GitHub Repo", "kind": "url", "target": "https://github.com/zuraif/LASTLINK" }
+      ],
+      "followUps": [
+        "How does LastLink save power while still relaying packets?",
+        "What hardware is on LastLink's Shield v5.0 PCB?",
+        "Can I try the LastLink Digital Twin?"
+      ]
+    },
+    {
+      "id": "lastlink-power-sleep-wake",
+      "title": "LastLink Power Management: Light Sleep & DIO0 Wake",
+      "category": "HARDWARE",
+      "priority": 8,
+      "questionVariants": [
+        "How does LastLink manage power and battery life?",
+        "What is LastLink's sleep current and wake mechanism?",
+        "How can a sleeping LastLink node still act as a relay?",
+        "What battery and charger does LastLink use?"
+      ],
+      "keywords": ["sleep", "light sleep", "0.8 ma", "dio0", "wake", "interrupt", "battery", "103450", "lipo", "tp4056", "power"],
+      "answer": "LastLink balances multi-hop responsiveness with low idle power via hardware-interrupt wakeups:\n\n- **Light Sleep + `DIO0` Wake:** The ESP32 enters **~0.8 mA Light Sleep** and wakes autonomously on `DIO0` interrupts from the `SX1278` / `Ra-02` transceiver to handle incoming alerts or multi-hop relays.\n- **Power Hardware:** A rear **103450 LiPo** battery bay pairs with a **TP4056 USB-C LiPo charger** mounted on the rear carrier face (`B.Cu`).",
+      "projectSlugs": ["lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "Filter ESP32 Stack", "kind": "stack", "target": "esp32" }
+      ],
+      "followUps": [
+        "How is the 2-layer Shield v5.0 PCB laid out?",
+        "How does the 44-byte binary protocol minimize airtime?"
+      ]
+    },
+    {
+      "id": "lastlink-pcb-shield-v5",
+      "title": "LastLink Shield v5.0 KiCad PCB Architecture",
+      "category": "HARDWARE",
+      "priority": 9,
+      "questionVariants": [
+        "Tell me about the LastLink KiCad PCB.",
+        "What are the dimensions and layout of Shield v5.0?",
+        "Why did Zuraif use 100% through-hole sockets on LastLink?",
+        "How is the GPS coax routed on the LastLink board?"
+      ],
+      "keywords": ["pcb", "kicad", "shield v5", "65x118", "tht", "through-hole", "notch_gps", "f.cu", "b.cu", "oled", "neo-6m", "esp32-38p"],
+      "answer": "LastLink's custom **2-layer FR-4 Shield v5.0** was designed in **KiCad 8** at **65.0 × 118.0 mm (R5)** to cleanly separate user controls from RF and power electronics.\n\n- **Front Face (`F.Cu`):** `0.96\"` I2C OLED (`128×64` showing RSSI, hop count, and GPS lock), three dedicated tactile buttons (**SOS, Select, Next**) for gloved or zero-light use, and a `25 × 25 mm` ceramic GPS patch.\n- **Rear Carrier (`B.Cu`):** Socketed `ESP32-DevKitC-38P`, `Ra-02 (SX1278)` 433 MHz LoRa module, `u-blox NEO-6M` GNSS module, and `TP4056` USB-C LiPo charger.\n- **100% Through-Hole (THT) Socket Strategy:** Eliminates SMD soldering and front-to-back pin collisions while adding flush bottom dual USB ports.\n- **Coax Routing:** A milled board notch (`NOTCH_GPS`) with 3 tie pairs routes the ceramic GPS patch coax cleanly inside the shell instead of pinching it around the perimeter.",
+      "projectSlugs": ["lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "Filter KiCad Stack", "kind": "stack", "target": "kicad" },
+        { "label": "Inquire About LastLink", "kind": "message", "target": "LastLink / Hardware Inquiry" }
+      ],
+      "followUps": [
+        "How was the LastLink enclosure designed and manufactured?",
+        "How does the 44-byte binary protocol work?"
+      ]
+    },
+    {
+      "id": "lastlink-enclosure-cad-twin",
+      "title": "LastLink CAD Enclosure, TechPack & Digital Twin",
+      "category": "HARDWARE",
+      "priority": 8,
+      "questionVariants": [
+        "How was the LastLink enclosure designed?",
+        "What CAD tools and mechanical specs were used for LastLink?",
+        "What is the LastLink Digital Twin?",
+        "Does LastLink include manufacturing drawings?"
+      ],
+      "keywords": ["enclosure", "cad", "cadquery", "onshape", "step", "stl", "acrylic", "dxf", "techpack", "m2.5", "digital twin"],
+      "answer": "LastLink pairs its KiCad carrier board (`lastlink_board.step`) with deterministic mechanical CAD and an interactive browser simulation:\n\n- **Enclosure Geometry:** Parametric **CadQuery** B-Rep STEP/STL shell (and custom Onshape shell derived directly from the board STEP export) featuring `2.0 mm` perimeter walls, `0.40 mm` PCB clearance, recessed hex fasteners, a rear `103450` LiPo bay, and `4 × M2.5` brass heat-set inserts.\n- **Lid & Manufacturing Files:** Kerf-compensated `3 mm` laser-cut clear acrylic lid with manufacturing DXFs and a complete **3-sheet ISO 128 A3 Engineering TechPack PDF**.\n- **Interactive Digital Twin:** Available live at `assets/lastlink/lastlink-twin.html` alongside a 3D PCB & enclosure viewer in the case study.",
+      "projectSlugs": ["lastlink-lora-mesh"],
+      "actions": [
+        { "label": "Launch Digital Twin", "kind": "url", "target": "assets/lastlink/lastlink-twin.html" },
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" }
+      ],
+      "followUps": [
+        "Tell me about the Shield v5.0 PCB layout.",
+        "Which other projects involve PCB or CAD work?"
+      ]
+    },
+    {
+      "id": "mit-reactor-overview",
+      "title": "MIT Manipal Research Internship: Reactor Observer",
+      "category": "EXPERIENCE",
+      "priority": 10,
+      "questionVariants": [
+        "What did Zuraif do at MIT Manipal?",
+        "Tell me about the Chemical Reactor Observer project.",
+        "What states does the MIT Manipal reactor framework monitor?",
+        "How long was Zuraif's internship at MIT Manipal?"
+      ],
+      "keywords": ["mit", "manipal", "intern", "reactor", "observer", "tr", "tj", "ca", "cb", "4-channel", "fault isolation", "lab"],
+      "answer": "Zuraif completed an **8-month on-site Research Internship** at **Manipal Institute of Technology (MIT), Manipal** (**Jan 2026 – Aug 2026**), building and validating a real-time **Chemical Reactor Observer & Fault Isolation** system.\n\n- **4-Channel State Monitoring:** Tracks live physical temperature and concentration states (**`Tr`, `Tj`, `Ca`, `Cb`**) across a lab-scale chemical reactor.\n- **Process Safety & Fault Isolation:** Validates fault-detection and recovery logic directly against live physical trajectories to isolate process and actuator faults before drifts escalate.\n- **Tools & Stack:** MATLAB, Simulink, State-Space Analysis, Feedback Control Systems, Numerical Modeling, LabVIEW & Digital DAQ, Python, Verilog HDL, and CAN Interfacing.",
+      "projectSlugs": ["mit-reactor-observer"],
+      "actions": [
+        { "label": "Open MIT Reactor Case Study", "kind": "project", "target": "mit-reactor-observer" },
+        { "label": "Filter State-Space Stack", "kind": "stack", "target": "ss" },
+        { "label": "MS Research Inquiry", "kind": "message", "target": "MS Research Collaboration" }
+      ],
+      "followUps": [
+        "Why use a disturbance-decoupled residual instead of threshold alarms?",
+        "How does the real-time DAQ loop compare to offline MATLAB analysis?",
+        "How does MIT Reactor Observer compare to e-Yantra robotics?"
+      ]
+    },
+    {
+      "id": "mit-reactor-observer-residual",
+      "title": "Disturbance-Decoupled Residual & Real-Time DAQ Loop",
+      "category": "PROJECT",
+      "priority": 9,
+      "questionVariants": [
+        "Why did Zuraif use a disturbance-decoupled functional observer residual?",
+        "How is the reactor observer better than threshold alarms?",
+        "How does the digital DAQ loop work in the MIT reactor project?",
+        "Was the reactor observer validated offline or in real time?"
+      ],
+      "keywords": ["disturbance-decoupled", "residual", "threshold", "alarms", "daq", "real-time", "drift", "noise", "estimator", "labview"],
+      "answer": "Two architectural decisions defined the lab validation at **MIT Manipal**:\n\n- **Disturbance-Decoupled Functional Observer Residual vs. Raw Threshold Alarms:** Raw thresholds on unfiltered reactor sensors are vulnerable to process noise and drift. The disturbance-decoupled residual model isolated genuine process and actuator faults while suppressing process noise and estimation drift.\n- **Direct Digital DAQ to Analytical Estimator Loop vs. Offline Batch MATLAB:** Mapping live sensor streams straight through **digital DAQ** into real-time analytical state estimators enabled live physical state validation during active reactor operation rather than post-run batch analysis.",
+      "projectSlugs": ["mit-reactor-observer"],
+      "actions": [
+        { "label": "Open MIT Reactor Case Study", "kind": "project", "target": "mit-reactor-observer" },
+        { "label": "Filter LabVIEW & DAQ", "kind": "stack", "target": "labview" },
+        { "label": "Filter Simulink", "kind": "stack", "target": "sim" }
+      ],
+      "followUps": [
+        "What 4 states does the reactor observer track?",
+        "What other control or ML projects has Zuraif built?"
+      ]
+    },
+    {
+      "id": "pcg-ml-overview",
+      "title": "PCG Heart Sound Classification (MFCC + DNN) Overview",
+      "category": "PROJECT",
+      "priority": 10,
+      "questionVariants": [
+        "What is the PCG Heart Sound Classification project?",
+        "Tell me about Zuraif's B.E. final-year project.",
+        "Which cardiac conditions does the heart sound classifier detect?",
+        "Is the heart sound classifier clinically validated?"
+      ],
+      "keywords": ["pcg", "ecg", "heart", "sound", "cardiac", "mfcc", "dnn", "stethoscope", "aitm", "clinical", "prototype"],
+      "answer": "**PCG Heart Sound Classification (MFCC + DNN)** (**Feb 2025 – Jan 2026**) is Zuraif's B.E. Final-Year Project at **AITM, Bhatkal** (supervised by **Prof. Shrishail Bhat**, with teammates Ahmed Nujaih, Hussain, and Syed Mohammed Afzan).\n\n- **Task:** Cleans raw stethoscope audio and classifies **5 cardiac conditions** — **AS** (Aortic Stenosis), **MR** (Mitral Regurgitation), **MS** (Mitral Stenosis), **MVP** (Mitral Valve Prolapse), and **N** (Normal) — across a **1,000-clip** dataset.\n- **Verified Performance:** **92.50% stratified test accuracy** (`185 / 200`, `40` clips/class) using a lightweight `18,693`-parameter TensorFlow/Keras DNN.\n- **Important Caveat:** This is an **academic prototype only — not clinically validated**. It was evaluated on a single 1,000-clip benchmark dataset without external hospital validation and is not for clinical diagnosis.",
+      "projectSlugs": ["ecg-cardiac-ml"],
+      "actions": [
+        { "label": "Open PCG ML Case Study", "kind": "project", "target": "ecg-cardiac-ml" },
+        { "label": "View GitHub Repo", "kind": "url", "target": "https://github.com/zuraif/ECG_MFCC_Classification" },
+        { "label": "Filter ML Stack", "kind": "stack", "target": "ml" }
+      ],
+      "followUps": [
+        "Why is the verified accuracy 92.50% instead of the earlier 94.75%–95.5%?",
+        "How does the 3-stage MATLAB + Keras pipeline work?",
+        "What is the main error mode and next roadmap step?"
+      ]
+    },
+    {
+      "id": "pcg-ml-metrics-stratified",
+      "title": "PCG Heart Sound ML: 92.50% Stratified Metrics & Error Analysis",
+      "category": "ML",
+      "priority": 9,
+      "questionVariants": [
+        "Why does PCG Heart Sound ML report 92.50% instead of 94.75%–95.5%?",
+        "What are the per-class precision, recall, and F1 scores for the cardiac classifier?",
+        "Which cardiac classes get confused by the model?",
+        "What is the next engineering step for the heart sound model?"
+      ],
+      "keywords": ["92.50%", "94.75%", "95.5%", "stratified", "confusion", "f1", "precision", "recall", "as", "mvp", "circor", "physionet"],
+      "answer": "Earlier non-stratified report runs scored **94.75%–95.5%**, but Zuraif re-evaluated the saved TensorFlow/Keras model on a **balanced 80/20 stratified holdout split** (`n = 200`, `40` clips per class) to eliminate class-balance skew, yielding **92.50% accuracy** (`185 / 200`, test loss `0.2311`, macro avg F1 `92.5%`).\n\n- **Per-Class Verified F1-Scores (40 clips each):**\n  - **Normal (N):** `98.7%` F1 (`100.0%` precision, `97.5%` recall — zero missed abnormal cases)\n  - **MR:** `93.7%` F1 (`94.9%` P / `92.5%` R)\n  - **MS:** `92.7%` F1 (`90.5%` P / `95.0%` R)\n  - **MVP:** `90.0%` F1 (`90.0%` P / `90.0%` R)\n  - **AS:** `87.5%` F1 (`87.5%` P / `87.5%` R)\n- **Error Diagnosis & Roadmap:** The main confusion pair is **AS vs. MVP** because time-averaging MFCC features hides *when* inside a heartbeat a murmur peaks. The planned next step is **2D spectrogram CNN / CNN-GRU** sequence models cross-tested on **CirCor DigiScope (PhysioNet)**.",
+      "projectSlugs": ["ecg-cardiac-ml"],
+      "actions": [
+        { "label": "Open PCG ML Case Study", "kind": "project", "target": "ecg-cardiac-ml" },
+        { "label": "View GitHub Repo", "kind": "url", "target": "https://github.com/zuraif/ECG_MFCC_Classification" }
+      ],
+      "followUps": [
+        "How are the 78 MFCC features extracted in MATLAB?",
+        "Is the heart sound classifier clinically validated?"
+      ]
+    },
+    {
+      "id": "pcg-ml-pipeline-features",
+      "title": "PCG Heart Sound ML: 78-D MFCC Pipeline & 18,693-Param DNN",
+      "category": "ML",
+      "priority": 8,
+      "questionVariants": [
+        "How does the 78-feature MFCC pipeline work?",
+        "How big is the cardiac neural network and how fast does it run?",
+        "How does MATLAB clean the stethoscope audio?",
+        "Why use MFCC summary features instead of raw audio or a heavy CNN?"
+      ],
+      "keywords": ["78-d", "mfcc", "delta", "wavelet", "bandpass", "18,693", "252 kb", "hann", "matlab", "keras", "browser"],
+      "answer": "The pipeline converts variable-length stethoscope recordings into fixed inputs for a lightweight CPU/browser classifier:\n\n- **1. Clean & Isolate (MATLAB):** Peak-normalizes all 1,000 clips, applies an **adaptive bandpass filter** to remove low rumble and high-frequency hiss, and uses a **multi-band wavelet energy envelope** to locate S1/S2 heartbeat peaks.\n- **2. 78-D Acoustic Fingerprint:** Extracts `13` MFCCs (`25 ms` Hann window, `10 ms` hop) plus first-order velocity (`Δ`) and second-order acceleration (`ΔΔ`) derivatives, summarized by mean and standard deviation (`39 × 2 = 78` features).\n- **3. Lightweight Classifier:** A 3-layer TensorFlow/Keras DNN with **18,693 trainable parameters** trains in seconds on CPU, exports as a **252 KB** model, and runs real-time inference directly in the browser.",
+      "projectSlugs": ["ecg-cardiac-ml"],
+      "actions": [
+        { "label": "Open PCG ML Case Study", "kind": "project", "target": "ecg-cardiac-ml" },
+        { "label": "Filter DSP Stack", "kind": "stack", "target": "dsp" },
+        { "label": "Filter MATLAB Stack", "kind": "stack", "target": "mat" }
+      ],
+      "followUps": [
+        "What are the per-class verified F1 scores?",
+        "How does PCG Heart Sound ML compare to MIT Reactor Observer?"
+      ]
+    },
+    {
+      "id": "smart-waste-iot-deep-dive",
+      "title": "IoT Smart Waste Management System",
+      "category": "PROJECT",
+      "priority": 8,
+      "questionVariants": [
+        "Tell me about the IoT Smart Waste Management System.",
+        "How does the smart waste system classify materials?",
+        "What sensors and filtering logic are used in the smart waste project?",
+        "Did the Smart Waste IoT project win any recognition?"
+      ],
+      "keywords": ["smart waste", "iot", "ultrasonic", "capacitive", "proximity", "threshold", "cross-talk", "stm32", "nodemcu", "finalist"],
+      "answer": "The **IoT Smart Waste Management System** (**2025**, **Inter-College Competition Finalist**) solves single-sensor sorting failures across wet, metallic, and dry waste.\n\n- **3-Sensor Fusion Loop:** Combines **ultrasonic**, **capacitive**, and **proximity** sensors in a real-time embedded hardware loop for multi-material characterization.\n- **Threshold-Filtering Logic:** Runs deterministically on the embedded loop to mitigate ambient sensor noise and cross-talk (chosen over streaming unfiltered averages directly to the dashboard) before sending clean telemetry to a custom monitoring UI.\n- **Stack:** Embedded C, DSP, STM32, NodeMCU, Driver Circuitry, I2C, BLE, KiCad, and Proteus.",
+      "projectSlugs": ["smart-waste-iot"],
+      "actions": [
+        { "label": "Open Smart Waste Case Study", "kind": "project", "target": "smart-waste-iot" },
+        { "label": "Filter STM32 Stack", "kind": "stack", "target": "stm32" },
+        { "label": "Filter BLE Stack", "kind": "stack", "target": "ble" }
+      ],
+      "followUps": [
+        "How does Smart Waste IoT compare to LastLink?",
+        "Which projects use STM32 or KiCad?"
+      ]
+    },
+    {
+      "id": "eyantra-iit-bombay",
+      "title": "IIT Bombay e-Yantra National Robotics Competition",
+      "category": "PROJECT",
+      "priority": 8,
+      "questionVariants": [
+        "What did Zuraif build for IIT Bombay e-Yantra?",
+        "Tell me about Zuraif's robotics simulation experience.",
+        "Has Zuraif worked with Gazebo or Ubuntu robotics stacks?",
+        "How were the e-Yantra navigation algorithms validated?"
+      ],
+      "keywords": ["eyantra", "e-yantra", "iit", "bombay", "robotics", "gazebo", "ubuntu", "pick-and-place", "rigid-body", "navigation"],
+      "answer": "For the **National Robotics Competition: e-Yantra (IIT Bombay)** (**2023 – 2024**), Zuraif served as **Control & Simulation Developer** on an autonomous pick-and-place navigation solution.\n\n- **Modular Ubuntu Control Stack:** Kept control nodes modular inside **Ubuntu** rather than writing monolithic hardware-only scripts.\n- **Gazebo Rigid-Body Verification:** Stress-tested path planning, trajectory execution, and rigid-body dynamics inside high-fidelity **3D Gazebo** physics simulation to catch edge cases before physical deployment.\n- **Stack:** C++, Python, State-Space Analysis, Feedback Control Systems (PID), Raspberry Pi, and Gazebo.",
+      "projectSlugs": ["eyantra-robotics"],
+      "actions": [
+        { "label": "Open e-Yantra Case Study", "kind": "project", "target": "eyantra-robotics" },
+        { "label": "Filter Gazebo Stack", "kind": "stack", "target": "gazebo" },
+        { "label": "Filter Raspberry Pi", "kind": "stack", "target": "rpi" }
+      ],
+      "followUps": [
+        "How does e-Yantra compare to the MIT Reactor Observer?",
+        "Does Zuraif fit a Robotics Simulation & Controls role?"
+      ]
+    },
+    {
+      "id": "contactless-faucet",
+      "title": "Automated Contactless Faucet",
+      "category": "PROJECT",
+      "priority": 7,
+      "questionVariants": [
+        "What is the Automated Contactless Faucet project?",
+        "How does the contactless faucet prevent relay chatter?",
+        "What hardware and timing logic were used in the faucet build?"
+      ],
+      "keywords": ["faucet", "contactless", "ir", "proximity", "relay", "chatter", "pump", "time-action", "debounce", "assembly"],
+      "answer": "Built in **2023** as an **Engineering Skill Assessment**, the **Automated Contactless Faucet** eliminates physical touchpoints by syncing infrared proximity sensing with a relay-driven submersible pump.\n\n- **Key Decision (Time-Action Control Window):** Replaced instantaneous raw binary relay switching with deterministic debounce and timed hold-window logic, preventing rapid relay chatter when hands move quickly and stabilizing pump actuation.\n- **Stack:** Embedded C, Assembly, Driver Circuitry (Relays, Actuators), and Proteus Design Suite.",
+      "projectSlugs": ["contactless-faucet"],
+      "actions": [
+        { "label": "Open Faucet Case Study", "kind": "project", "target": "contactless-faucet" },
+        { "label": "Filter Driver Circuitry", "kind": "stack", "target": "drv" }
+      ],
+      "followUps": [
+        "How does Contactless Faucet compare to LastLink?",
+        "Which projects use Embedded C or Proteus?"
+      ]
+    },
+    {
+      "id": "drdo-lrde-selection",
+      "title": "DRDO LRDE National Internship Selection",
+      "category": "EXPERIENCE",
+      "priority": 9,
+      "questionVariants": [
+        "What is Zuraif's DRDO LRDE achievement?",
+        "Was Zuraif selected for DRDO?",
+        "Tell me about the DRDO Electronics & Radar Development Establishment selection."
+      ],
+      "keywords": ["drdo", "lrde", "radar", "top 80", "nationwide", "national", "internship", "selection", "screening"],
+      "answer": "Zuraif earned a **National Paid Research Internship Selection** at **DRDO — Electronics & Radar Development Establishment (LRDE)**.\n\n- Ranked in the **top 80 candidates nationwide** across a rigorous multi-stage technical screening process.\n- Note: The portfolio lists this competitive national selection and ranking; specific internal DRDO project deliverables are not listed.",
+      "projectSlugs": [],
+      "actions": [
+        { "label": "View Overview", "kind": "tab", "target": "overview" },
+        { "label": "Open Resume PDF", "kind": "url", "target": "resume.pdf" }
+      ],
+      "followUps": [
+        "What did Zuraif build at MIT Manipal?",
+        "What is Zuraif's GPA and university background?"
+      ]
+    },
+    {
+      "id": "faq-flagship-projects",
+      "title": "Zuraif's Flagship Projects",
+      "category": "FAQ",
+      "priority": 10,
+      "questionVariants": [
+        "What is Zuraif's strongest flagship project?",
+        "Which projects should a recruiter look at first?",
+        "What are the top pinned projects on this portfolio?",
+        "Highlight Zuraif's best engineering work."
+      ],
+      "keywords": ["flagship", "strongest", "best", "top", "pinned", "recruiter", "highlights", "first"],
+      "answer": "Depending on the role, three pinned projects stand out as Zuraif's strongest flagship work:\n\n1. **MIT Reactor Observer (`mit-reactor-observer`):** Best proof of **Control Systems & Research** — an 8-month on-site lab validation of a 4-channel (`Tr`, `Tj`, `Ca`, `Cb`) disturbance-decoupled observer running live through digital DAQ.\n2. **LastLink 433 MHz LoRa Mesh (`lastlink-lora-mesh`):** Best proof of **Full-Stack Embedded, RF & Hardware** — symmetric ESP32 C++ firmware, 44-byte authenticated binary protocol, ~0.8 mA Light Sleep + `DIO0` wake, 2-layer KiCad 8 Shield v5.0 PCB, CadQuery enclosure + TechPack, and a live Digital Twin.\n3. **PCG Heart Sound ML (`ecg-cardiac-ml`):** Best proof of **DSP & Applied ML Rigor** — 78-D MATLAB MFCC pipeline + 18,693-parameter Keras DNN verified at **92.50%** on a balanced stratified holdout (`n = 200`) with honest error analysis.",
+      "projectSlugs": ["mit-reactor-observer", "lastlink-lora-mesh", "ecg-cardiac-ml"],
+      "actions": [
+        { "label": "MIT Reactor Observer", "kind": "project", "target": "mit-reactor-observer" },
+        { "label": "LastLink LoRa Mesh", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "PCG Heart Sound ML", "kind": "project", "target": "ecg-cardiac-ml" }
+      ],
+      "followUps": [
+        "Compare LastLink and Smart Waste IoT.",
+        "Which roles is Zuraif the strongest fit for?",
+        "Can I inspect live demos or GitHub repos?"
+      ]
+    },
+    {
+      "id": "faq-pcb-cad-mechanical",
+      "title": "PCB Design, CAD & Mechanical Skills",
+      "category": "HARDWARE",
+      "priority": 9,
+      "questionVariants": [
+        "Which projects show PCB, CAD, or mechanical design skills?",
+        "Has Zuraif designed custom PCBs in KiCad?",
+        "Does Zuraif have enclosure or mechanical CAD experience?",
+        "What circuit simulation tools does Zuraif use?"
+      ],
+      "keywords": ["pcb", "kicad", "cad", "cadquery", "onshape", "enclosure", "mechanical", "proteus", "techpack", "dxf", "hardware"],
+      "answer": "Zuraif's hands-on board, schematic, and mechanical design work spans three projects:\n\n- **LastLink (`lastlink-lora-mesh`):** Custom 2-layer `65.0 × 118.0 mm` **KiCad 8** Shield v5.0 (100% THT sockets, milled `NOTCH_GPS` coax routing), parametric **CadQuery** B-Rep STEP/STL and **Onshape** enclosure (`2.0 mm` walls, `0.40 mm` clearance, `4 × M2.5` heat-set inserts), kerf-compensated `3 mm` laser-cut acrylic lid DXFs, and a **3-sheet ISO 128 A3 TechPack PDF**.\n- **Smart Waste IoT (`smart-waste-iot`):** **KiCad** PCB design, **Proteus Design Suite** simulation, and relay/actuator driver circuitry.\n- **Contactless Faucet (`contactless-faucet`):** **Proteus** circuit design and inductive relay driver stages for submersible pump actuation.",
+      "projectSlugs": ["lastlink-lora-mesh", "smart-waste-iot", "contactless-faucet"],
+      "actions": [
+        { "label": "Filter KiCad Stack", "kind": "stack", "target": "kicad" },
+        { "label": "Open LastLink Case Study", "kind": "project", "target": "lastlink-lora-mesh" },
+        { "label": "Browse Full Stack", "kind": "tab", "target": "stack" }
+      ],
+      "followUps": [
+        "Tell me more about LastLink's Shield v5.0 PCB.",
+        "Which microcontrollers has Zuraif worked with?"
+      ]
+    },
+    {
+      "id": "faq-languages-matlab-python-cpp",
+      "title": "Programming Languages Across Projects",
+      "category": "FAQ",
+      "priority": 9,
+      "questionVariants": [
+        "Which projects use MATLAB, Python, or C++?",
+        "What programming languages does Zuraif know?",
+        "Where has Zuraif used Embedded C, Assembly, or Verilog?",
+        "Map Zuraif's coding languages to his projects."
+      ],
+      "keywords": ["languages", "matlab", "python", "c++", "cpp", "embedded c", "assembly", "verilog", "programming", "stack"],
+      "answer": "Here is how Zuraif's programming stack maps directly to his portfolio projects:\n\n- **Embedded C:** `lastlink-lora-mesh`, `smart-waste-iot`, `contactless-faucet`\n- **C++:** `lastlink-lora-mesh` (symmetric ESP32 firmware), `eyantra-robotics` (Ubuntu control nodes)\n- **Python / Python3:** `ecg-cardiac-ml` (TensorFlow/Keras DNN), `eyantra-robotics`, `mit-reactor-observer`\n- **MATLAB:** `mit-reactor-observer` (Simulink/state-space control), `ecg-cardiac-ml` (audio preprocessing, wavelet isolation, MFCC extraction)\n- **Assembly:** `contactless-faucet`\n- **Verilog HDL:** `mit-reactor-observer`",
+      "projectSlugs": ["mit-reactor-observer", "lastlink-lora-mesh", "ecg-cardiac-ml", "smart-waste-iot", "eyantra-robotics", "contactless-faucet"],
+      "actions": [
+        { "label": "Browse Full Stack", "kind": "tab", "target": "stack" },
+        { "label": "Filter C++", "kind": "stack", "target": "cpp" },
+        { "label": "Filter Python", "kind": "stack", "target": "py" },
+        { "label": "Filter MATLAB", "kind": "stack", "target": "mat" }
+      ],
+      "followUps": [
+        "Which communication protocols has Zuraif implemented?",
+        "Which microcontrollers and boards has Zuraif used?"
+      ]
+    },
+    {
+      "id": "faq-comms-protocols",
+      "title": "Embedded Communication Protocols & Interfaces",
+      "category": "PROTOCOL",
+      "priority": 8,
+      "questionVariants": [
+        "Which embedded communication protocols has Zuraif used?",
+        "Does Zuraif have experience with SPI, I2C, UART, CAN, or BLE?",
+        "Where has Zuraif used LoRa or CAN interfacing?"
+      ],
+      "keywords": ["protocols", "uart", "spi", "i2c", "lora", "ble", "can", "comms", "bus", "interfaces", "rf"],
+      "answer": "Zuraif's embedded communication experience covers wired serial buses, short-range wireless, and sub-GHz RF:\n\n- **LoRa (433 MHz RF):** `lastlink-lora-mesh` (`SX1278` / `Ra-02`, custom 44-byte binary frame)\n- **UART & SPI:** `lastlink-lora-mesh`\n- **I2C:** `lastlink-lora-mesh` (`0.96\"` OLED), `smart-waste-iot`\n- **BLE:** `smart-waste-iot`\n- **CAN Interfacing:** `mit-reactor-observer`",
+      "projectSlugs": ["lastlink-lora-mesh", "smart-waste-iot", "mit-reactor-observer"],
+      "actions": [
+        { "label": "Browse Full Stack", "kind": "tab", "target": "stack" },
+        { "label": "Filter LoRa", "kind": "stack", "target": "lora" },
+        { "label": "Filter CAN", "kind": "stack", "target": "can" }
+      ],
+      "followUps": [
+        "How does LastLink's 44-byte binary protocol work?",
+        "Which microcontrollers has Zuraif programmed?"
+      ]
+    },
+    {
+      "id": "faq-hardware-and-control-ml",
+      "title": "Why Both Hardware/RF and Control/ML Work?",
+      "category": "FAQ",
+      "priority": 8,
+      "questionVariants": [
+        "Why does Zuraif have both hardware and control/ML work?",
+        "Is Zuraif more of a hardware engineer or a control/ML engineer?",
+        "How do Zuraif's embedded and signal-processing projects connect?"
+      ],
+      "keywords": ["why", "both", "hardware", "control", "ml", "generalist", "specialist", "ece", "systems"],
+      "answer": "Zuraif's portfolio reflects an **Electronics & Communication Engineering** foundation applied to end-to-end physical systems — where sensing, hardware, and estimation/inference meet.\n\n- **Unified thread:** Every major project takes noisy physical-world signals and turns them into reliable decisions — whether via a **disturbance-decoupled reactor observer** (`mit-reactor-observer`), **threshold-filtered 3-sensor fusion** (`smart-waste-iot`), **MATLAB wavelet + MFCC cardiac screening** (`ecg-cardiac-ml`), or **433 MHz RF framing and PCB isolation** (`lastlink-lora-mesh`).\n- **Coursework alignment:** His VTU curriculum directly spans Control Systems, DSP, Signals and Systems, Embedded Systems, and Communication Engineering.",
+      "projectSlugs": ["mit-reactor-observer", "lastlink-lora-mesh", "ecg-cardiac-ml", "smart-waste-iot"],
+      "actions": [
+        { "label": "View Projects", "kind": "tab", "target": "projects" },
+        { "label": "View Stack", "kind": "tab", "target": "stack" }
+      ],
+      "followUps": [
+        "Which engineering roles fit Zuraif best?",
+        "What is Zuraif's strongest flagship project?"
+      ]
+    },
+    {
+      "id": "faq-microcontrollers-platforms",
+      "title": "Microcontrollers & Embedded Hardware Platforms",
+      "category": "HARDWARE",
+      "priority": 8,
+      "questionVariants": [
+        "Which microcontrollers has Zuraif worked with?",
+        "Does Zuraif have STM32 or ESP32 experience?",
+        "Which projects use Raspberry Pi, NodeMCU, or LabVIEW DAQ?"
+      ],
+      "keywords": ["microcontrollers", "mcu", "esp32", "stm32", "nodemcu", "raspberry pi", "rpi", "daq", "labview", "platforms"],
+      "answer": "Zuraif has built and validated systems across five primary hardware platforms:\n\n- **Espressif (ESP32):** `lastlink-lora-mesh` (`ESP32-DevKitC-38P`, `Arduino-ESP32 Core 3.x`, Light Sleep + `DIO0` wake, Wi-Fi SoftAP)\n- **STM32 & NodeMCU:** `smart-waste-iot` (real-time 3-sensor loop + BLE/I2C telemetry)\n- **Raspberry Pi:** `eyantra-robotics` (Ubuntu robotics control stack)\n- **LabVIEW & Digital DAQ:** `mit-reactor-observer` (real-time 4-channel reactor telemetry into analytical estimators)\n- **Driver Circuitry (Relays, Actuators):** `contactless-faucet`, `smart-waste-iot`",
+      "projectSlugs": ["lastlink-lora-mesh", "smart-waste-iot", "eyantra-robotics", "mit-reactor-observer", "contactless-faucet"],
+      "actions": [
+        { "label": "Filter ESP32", "kind": "stack", "target": "esp32" },
+        { "label": "Filter STM32", "kind": "stack", "target": "stm32" },
+        { "label": "Browse Full Stack", "kind": "tab", "target": "stack" }
+      ],
+      "followUps": [
+        "Which communication protocols has Zuraif used?",
+        "Which projects include custom KiCad PCBs?"
+      ]
+    },
+    {
+      "id": "faq-live-demos-and-code",
+      "title": "Open-Source Repositories & Live Demos",
+      "category": "FAQ",
+      "priority": 8,
+      "questionVariants": [
+        "Where can I see Zuraif's code or live demos?",
+        "Are there interactive demos on this portfolio?",
+        "Which projects have public GitHub repositories?"
+      ],
+      "keywords": ["code", "github", "repo", "demo", "live", "interactive", "digital twin", "browser", "open-source"],
+      "answer": "Two flagship projects have public GitHub repositories and interactive browser experiences linked directly from the portfolio:\n\n- **LastLink (`lastlink-lora-mesh`):** Public repo at `https://github.com/zuraif/LASTLINK`, plus a live interactive **Digital Twin** (`assets/lastlink/lastlink-twin.html`) and a 3D KiCad PCB & enclosure viewer.\n- **PCG Heart Sound ML (`ecg-cardiac-ml`):** Public repo at `https://github.com/zuraif/ECG_MFCC_Classification` (synced to commit `5c188e7`), plus live in-browser inference powered by the exported `252 KB` Keras model.\n- **All public repos:** `https://github.com/zuraif`",
+      "projectSlugs": ["lastlink-lora-mesh", "ecg-cardiac-ml"],
+      "actions": [
+        { "label": "Launch LastLink Twin", "kind": "url", "target": "assets/lastlink/lastlink-twin.html" },
+        { "label": "LastLink GitHub", "kind": "url", "target": "https://github.com/zuraif/LASTLINK" },
+        { "label": "PCG ML GitHub", "kind": "url", "target": "https://github.com/zuraif/ECG_MFCC_Classification" },
+        { "label": "All GitHub Repos", "kind": "url", "target": "https://github.com/zuraif" }
+      ],
+      "followUps": [
+        "How does LastLink's 44-byte binary protocol work?",
+        "What are the verified metrics for PCG Heart Sound ML?"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "lastlink-lora-mesh-vs-smart-waste-iot",
+      "slugA": "lastlink-lora-mesh",
+      "slugB": "smart-waste-iot",
+      "title": "LastLink LoRa Mesh vs. IoT Smart Waste System",
+      "summary": "Both projects pair custom embedded hardware and KiCad PCBs with wireless telemetry, but they optimize for different constraints. LastLink targets zero-infrastructure emergency messaging via symmetric ESP32 C++ firmware, a 44-byte authenticated 433 MHz LoRa protocol, ~0.8 mA Light Sleep, and a CadQuery enclosure, whereas Smart Waste IoT focuses on deterministic real-time 3-sensor fusion (ultrasonic, capacitive, proximity) with embedded threshold filtering on STM32/NodeMCU over BLE/I2C."
+    },
+    {
+      "id": "mit-reactor-observer-vs-ecg-cardiac-ml",
+      "slugA": "mit-reactor-observer",
+      "slugB": "ecg-cardiac-ml",
+      "title": "MIT Reactor Observer vs. PCG Heart Sound ML",
+      "summary": "Both projects apply MATLAB/Python modeling to noisy physical measurements, but MIT Reactor Observer is an analytical, physics-grounded state-space estimator validated in real time on a lab chemical reactor via digital DAQ (monitoring Tr, Tj, Ca, Cb), while PCG Heart Sound ML is a data-driven DSP + DNN pipeline (78-D MFCCs, 18,693 parameters) classifying 5 cardiac sound classes at 92.50% stratified accuracy on a 1,000-clip academic benchmark."
+    },
+    {
+      "id": "lastlink-lora-mesh-vs-contactless-faucet",
+      "slugA": "lastlink-lora-mesh",
+      "slugB": "contactless-faucet",
+      "title": "LastLink LoRa Mesh vs. Automated Contactless Faucet",
+      "summary": "Contactless Faucet is a focused 2023 embedded actuation build solving inductive relay chatter through IR proximity debouncing and deterministic time-action hold windows in Embedded C/Assembly. LastLink represents a full-system 2026 leap in complexity — integrating multi-hop 433 MHz RF networking, FNV-1a packet authentication, ESP32 Light Sleep interrupts, an offline Wi-Fi triage portal, a 2-layer KiCad 8 PCB, and parametric CAD manufacturing files."
+    },
+    {
+      "id": "mit-reactor-observer-vs-eyantra-robotics",
+      "slugA": "mit-reactor-observer",
+      "slugB": "eyantra-robotics",
+      "title": "MIT Reactor Observer vs. IIT Bombay e-Yantra Robotics",
+      "summary": "Both projects apply state-space analysis and feedback control, but they operate in distinct verification environments. e-Yantra validates modular Ubuntu C++/Python pick-and-place navigation and rigid-body dynamics inside 3D Gazebo physics simulation prior to hardware execution, whereas MIT Reactor Observer maps live lab-scale chemical reactor sensors directly through digital DAQ into a disturbance-decoupled observer for real-time physical fault isolation."
+    }
+  ],
+  "roleFits": [
+    {
+      "id": "embedded-firmware-hardware-engineer",
+      "role": "Embedded Firmware & Hardware Engineer",
+      "matchLevel": "STRONG FIT",
+      "keywords": ["embedded", "firmware", "hardware", "esp32", "stm32", "c", "c++", "kicad", "pcb", "spi", "i2c", "uart", "lora", "low power"],
+      "summary": "Backed by full-stack hardware delivery in LastLink (symmetric ESP32 C++ firmware, 44-byte binary framing, ~0.8 mA Light Sleep + DIO0 wake, 2-layer KiCad 8 Shield v5.0 PCB, CadQuery/Onshape enclosure) alongside STM32/NodeMCU sensor fusion in Smart Waste IoT and relay actuation in Contactless Faucet.",
+      "projectSlugs": ["lastlink-lora-mesh", "smart-waste-iot", "contactless-faucet"],
+      "honestGap": "The portfolio demonstrates 2-layer 100% through-hole PCB design and Arduino-ESP32 firmware rather than high-speed 4+ layer SMD layouts, EMC/compliance testing, or production bare-metal/Zephyr RTOS deployments."
+    },
+    {
+      "id": "control-systems-research-engineer",
+      "role": "Control Systems & Research Engineer",
+      "matchLevel": "STRONG FIT",
+      "keywords": ["control", "state-space", "observer", "simulink", "matlab", "daq", "labview", "fault isolation", "pid", "research", "ms"],
+      "summary": "Directly evidenced by an 8-month on-site research internship at MIT Manipal validating a 4-channel (Tr, Tj, Ca, Cb) disturbance-decoupled functional observer in real time via digital DAQ, supported by a 9.00/10 GPA in ECE, Top 80 nationwide DRDO LRDE selection, and Gazebo trajectory verification in e-Yantra.",
+      "projectSlugs": ["mit-reactor-observer", "eyantra-robotics"],
+      "honestGap": "No peer-reviewed journal/conference publications or industrial PLC/DCS deployments are listed in the portfolio."
+    },
+    {
+      "id": "dsp-applied-ml-engineer",
+      "role": "DSP & Applied ML Engineer",
+      "matchLevel": "GOOD FIT",
+      "keywords": ["dsp", "signal processing", "ml", "machine learning", "audio", "mfcc", "matlab", "python", "tensorflow", "keras", "wavelet"],
+      "summary": "Demonstrated through the end-to-end PCG Heart Sound pipeline (MATLAB adaptive bandpass + wavelet isolation, 78-D MFCC + Δ + ΔΔ features, 18,693-parameter Keras DNN verified at 92.50% stratified accuracy with transparent error analysis) and embedded threshold filtering in Smart Waste IoT.",
+      "projectSlugs": ["ecg-cardiac-ml", "smart-waste-iot"],
+      "honestGap": "ML evidence is centered on a single 1,000-clip academic audio prototype without clinical/external dataset validation, large-scale MLOps, or deep sequence architectures (CNN-GRU is on the roadmap)."
+    },
+    {
+      "id": "iot-systems-engineer",
+      "role": "IoT & Systems Engineer",
+      "matchLevel": "STRONG FIT",
+      "keywords": ["iot", "systems", "rf", "lora", "ble", "wifi", "softap", "telemetry", "sensor fusion", "edge", "prototyping"],
+      "summary": "Strong end-to-end systems integration across LastLink (433 MHz LoRa mesh, offline 192.168.4.1 Wi-Fi triage portal, GPS/OLED hardware, digital twin) and Smart Waste IoT (3-sensor fusion, noise/cross-talk filtering, deterministic telemetry streaming to a custom monitoring UI).",
+      "projectSlugs": ["lastlink-lora-mesh", "smart-waste-iot"],
+      "honestGap": "Portfolio projects emphasize local/off-grid networking and custom dashboards rather than cloud-scale AWS/Azure IoT fleets, MQTT brokers, or OTA fleet management."
+    },
+    {
+      "id": "robotics-simulation-controls-engineer",
+      "role": "Robotics Simulation & Controls Engineer",
+      "matchLevel": "ADJACENT FIT",
+      "keywords": ["robotics", "gazebo", "ubuntu", "navigation", "path planning", "rigid-body", "raspberry pi", "c++", "python", "control"],
+      "summary": "Supported by IIT Bombay e-Yantra (modular Ubuntu C++/Python pick-and-place navigation verified in 3D Gazebo rigid-body physics) combined with strong state-space and feedback control foundations from MIT Manipal.",
+      "projectSlugs": ["eyantra-robotics", "mit-reactor-observer"],
+      "honestGap": "The portfolio does not explicitly document ROS/ROS 2 middleware, SLAM, computer vision/LiDAR perception, or full physical autonomous robot field trials."
+    }
+  ]
+}
