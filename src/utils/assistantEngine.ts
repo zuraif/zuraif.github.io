@@ -19,7 +19,8 @@ const STOPWORDS = new Set([
   'in', 'on', 'at', 'to', 'for', 'of', 'with', 'about', 'from', 'by', 'as', 'into',
   'and', 'or', 'but', 'if', 'not', 'no', 'so', 'any', 'all', 'some', 'more', 'tell',
   'give', 'show', 'explain', 'please', 'hi', 'hello', 'hey', 'zuraif', 'ahmed', 'portfolio',
-  'does', 'used', 'using', 'use', 'build', 'built', 'make', 'made', 'work', 'worked',
+  'used', 'using', 'use', 'build', 'built', 'make', 'made', 'work', 'worked', 'get', 'got',
+  'whats', 'what\'s', 'much', 'many',
 ]);
 
 interface IndexedChunk {
@@ -32,13 +33,14 @@ interface IndexedChunk {
   titleTokens: Set<string>;
   keywordTokens: Set<string>;
   priority: number;
+  isGenericProject: boolean;
   projectSlug?: string;
   curatedEntry?: KnowledgeEntry;
   actions: AssistantAction[];
   followUps: string[];
 }
 
-// Build bidirectional synonym map once (token-level + phrase-level)
+// Build bidirectional synonym map once (token-level)
 const SYNONYM_MAP = new Map<string, string[]>();
 for (const [canon, alts] of Object.entries(KNOWLEDGE.synonyms ?? {})) {
   const c = canon.toLowerCase();
@@ -73,29 +75,35 @@ function stem(token: string): string {
   return token;
 }
 
-function tokenize(text: string, expandSynonyms = false): string[] {
+function extractTokens(text: string): { core: string[]; expanded: string[] } {
   const rawTokens = normalize(text)
     .split(/\s+/)
     .filter((t) => t.length > 0 && (t === 'c' || t.length > 1 || /\d/.test(t)));
 
   const filtered = rawTokens.filter((t) => !STOPWORDS.has(t));
   const base = filtered.length > 0 ? filtered : rawTokens;
-  const out = new Set<string>();
+  const core = new Set<string>();
+  const expanded = new Set<string>();
 
   for (const tok of base) {
-    out.add(tok);
-    out.add(stem(tok));
-    if (expandSynonyms) {
-      const syns = SYNONYM_MAP.get(tok) ?? SYNONYM_MAP.get(stem(tok));
-      if (syns) {
-        for (const s of syns) {
-          out.add(s);
-          out.add(stem(s));
+    core.add(tok);
+    core.add(stem(tok));
+    const syns = SYNONYM_MAP.get(tok) ?? SYNONYM_MAP.get(stem(tok));
+    if (syns) {
+      for (const s of syns) {
+        if (!core.has(s) && !core.has(stem(s))) {
+          expanded.add(s);
+          expanded.add(stem(s));
         }
       }
     }
   }
-  return Array.from(out);
+
+  return { core: Array.from(core), expanded: Array.from(expanded) };
+}
+
+function tokenizeFlat(text: string): Set<string> {
+  return new Set(extractTokens(text).core);
 }
 
 function projectActions(project: LoadedProject): AssistantAction[] {
@@ -129,7 +137,6 @@ function projectSummaryText(project: LoadedProject): string {
 function buildCorpus(): IndexedChunk[] {
   const chunks: IndexedChunk[] = [];
 
-  // 1. Curated entries from content/assistant/knowledge.json (highest editorial quality)
   for (const entry of KNOWLEDGE.entries ?? []) {
     const keywordBlob = [
       ...(entry.keywords ?? []),
@@ -149,10 +156,11 @@ function buildCorpus(): IndexedChunk[] {
       title: entry.title,
       text: entry.answer,
       keywords: keywordBlob,
-      tokens: new Set(tokenize(`${entry.title} ${entry.answer} ${keywordBlob}`)),
-      titleTokens: new Set(tokenize(`${entry.title} ${(entry.questionVariants ?? []).join(' ')}`)),
-      keywordTokens: new Set(tokenize(keywordBlob)),
+      tokens: tokenizeFlat(`${entry.title} ${entry.answer} ${keywordBlob}`),
+      titleTokens: tokenizeFlat(`${entry.title} ${(entry.questionVariants ?? []).join(' ')}`),
+      keywordTokens: tokenizeFlat(keywordBlob),
       priority: entry.priority ?? 8,
+      isGenericProject: false,
       projectSlug: entry.projectSlugs?.[0],
       curatedEntry: entry,
       actions: actions.slice(0, 4),
@@ -160,7 +168,6 @@ function buildCorpus(): IndexedChunk[] {
     });
   }
 
-  // 2. Auto-indexed project chunks (always synced with content/projects/*/project.md)
   for (const project of PROJECTS) {
     const kw = [
       project.slug,
@@ -191,10 +198,11 @@ function buildCorpus(): IndexedChunk[] {
       title: project.title,
       text: projectSummaryText(project),
       keywords: kw,
-      tokens: new Set(tokenize(`${project.title} ${kw} ${bodyText}`)),
-      titleTokens: new Set(tokenize(`${project.title} ${project.shortTitle} ${project.slug}`)),
-      keywordTokens: new Set(tokenize(kw)),
+      tokens: tokenizeFlat(`${project.title} ${kw} ${bodyText}`),
+      titleTokens: tokenizeFlat(`${project.title} ${project.shortTitle} ${project.slug}`),
+      keywordTokens: tokenizeFlat(kw),
       priority: project.pinned ? 7 : 6,
+      isGenericProject: true,
       projectSlug: project.slug,
       actions: projectActions(project),
       followUps: [
@@ -204,7 +212,6 @@ function buildCorpus(): IndexedChunk[] {
     });
   }
 
-  // 3. Auto-indexed experience records
   for (const exp of EXPERIENCES) {
     const linked = exp.linkedSlug ? PROJECTS.find((p) => p.slug === exp.linkedSlug) : undefined;
     const text = [
@@ -221,10 +228,11 @@ function buildCorpus(): IndexedChunk[] {
       title: `${exp.role} — ${exp.organization}`,
       text,
       keywords: `${exp.role} ${exp.organization} ${exp.period} ${exp.highlight}`,
-      tokens: new Set(tokenize(text)),
-      titleTokens: new Set(tokenize(`${exp.role} ${exp.organization}`)),
-      keywordTokens: new Set(tokenize(`${exp.role} ${exp.organization} ${exp.mode}`)),
+      tokens: tokenizeFlat(text),
+      titleTokens: tokenizeFlat(`${exp.role} ${exp.organization}`),
+      keywordTokens: tokenizeFlat(`${exp.role} ${exp.organization} ${exp.mode}`),
       priority: 7,
+      isGenericProject: false,
       projectSlug: exp.linkedSlug,
       actions: linked
         ? [{ label: `Open ${linked.shortTitle}`, kind: 'project', target: linked.slug }]
@@ -251,44 +259,83 @@ export function getKnowledgeMeta() {
   };
 }
 
-/** Exposes top relevant context snippets if a remote LLM proxy is enabled later. */
-export function retrieveContextChunks(query: string, limit = 4): { source: string; text: string }[] {
-  const qTokens = tokenize(query, true);
-  if (qTokens.length === 0) return [];
-  const scored = CORPUS.map((chunk) => ({ chunk, score: scoreChunk(chunk, qTokens, normalize(query)) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-  return scored.map(({ chunk }) => ({
-    source: `${chunk.sourceLabel}: ${chunk.title}`,
-    text: chunk.text,
-  }));
-}
-
-function scoreChunk(chunk: IndexedChunk, queryTokens: string[], rawQuery: string): number {
+function scoreChunk(chunk: IndexedChunk, coreTokens: string[], expandedTokens: string[], rawQuery: string): number {
   let score = 0;
 
-  // Exact question variant phrase boost for curated entries
+  // Strong boost for matching questionVariant phrases on curated entries
   if (chunk.curatedEntry?.questionVariants) {
     for (const v of chunk.curatedEntry.questionVariants) {
       const nv = normalize(v);
       if (!nv) continue;
-      if (rawQuery === nv) score += 28;
-      else if (rawQuery.includes(nv) || nv.includes(rawQuery)) score += 14;
+      if (rawQuery === nv) score += 32;
+      else if (nv.length >= 12 && (rawQuery.includes(nv) || nv.includes(rawQuery))) score += 16;
     }
   }
 
-  for (const tok of queryTokens) {
-    if (chunk.titleTokens.has(tok)) score += 4.2;
-    if (chunk.keywordTokens.has(tok)) score += 3.0;
-    if (chunk.tokens.has(tok)) score += 1.4;
+  // Exact query terms count 3× more than synonym-expanded terms
+  for (const tok of coreTokens) {
+    if (chunk.titleTokens.has(tok)) score += 5.0;
+    if (chunk.keywordTokens.has(tok)) score += 3.5;
+    if (chunk.tokens.has(tok)) score += 2.0;
   }
 
-  // Slight tie-breaker for curated high-priority records
-  if (score > 0) {
-    score += chunk.priority * 0.25;
+  for (const tok of expandedTokens) {
+    if (chunk.titleTokens.has(tok)) score += 1.4;
+    else if (chunk.keywordTokens.has(tok)) score += 0.9;
+    else if (chunk.tokens.has(tok)) score += 0.4;
   }
+
+  // Favor focused curated entries over generic project overview dumps
+  if (score > 0) {
+    score += chunk.priority * 0.2;
+    if (!chunk.isGenericProject) score += 2.6;
+  }
+
   return score;
+}
+
+/** Extracts the single most relevant bullet or line to lead with when returning a longer card. */
+function prependDirectLead(answer: string, coreTokens: string[]): string {
+  if (coreTokens.length === 0) return answer;
+  const lines = answer.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length <= 2) return answer;
+
+  const firstLine = lines[0].toLowerCase();
+  const isSpecificQuery = coreTokens.some((t) => t.length >= 3 && !firstLine.includes(t));
+  if (!isSpecificQuery) return answer;
+
+  let bestLine = '';
+  let bestHits = 0;
+  for (const raw of lines.slice(1)) {
+    const clean = raw.replace(/^[-*]\s+/, '').trim();
+    if (clean.length < 18 || clean.startsWith('|') || clean.startsWith('#')) continue;
+    const lc = clean.toLowerCase();
+    const hits = coreTokens.filter((t) => t.length >= 2 && lc.includes(t)).length;
+    if (hits > bestHits) {
+      bestHits = hits;
+      bestLine = clean;
+    }
+  }
+
+  if (bestHits >= 1 && bestLine && !firstLine.includes(bestLine.toLowerCase().slice(0, 20))) {
+    return `**Direct answer:** ${bestLine}\n\n${answer}`;
+  }
+  return answer;
+}
+
+/** Exposes top relevant context snippets if a remote LLM proxy is enabled later. */
+export function retrieveContextChunks(query: string, limit = 4): { source: string; text: string }[] {
+  const { core, expanded } = extractTokens(query);
+  if (core.length === 0) return [];
+  const q = normalize(query);
+  return CORPUS.map((chunk) => ({ chunk, score: scoreChunk(chunk, core, expanded, q) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ chunk }) => ({
+      source: `${chunk.sourceLabel}: ${chunk.title}`,
+      text: chunk.text,
+    }));
 }
 
 function findMentionedProjects(rawQuery: string): LoadedProject[] {
@@ -307,6 +354,386 @@ function findMentionedProjects(rawQuery: string): LoadedProject[] {
     const list = aliases[p.slug] ?? [];
     return list.some((a) => q.includes(a));
   });
+}
+
+function fallbackResponse(query: string, answerText?: string, suggestions?: string[]): AssistantResponse {
+  return {
+    answer: answerText || KNOWLEDGE.meta.fallbackMessage,
+    sourceLabel: 'NOT IN PORTFOLIO · HANDOFF',
+    confidence: 'fallback',
+    engine: 'local',
+    actions: [
+      { label: 'Send Question to Zuraif', kind: 'message', target: query },
+      { label: 'Browse All Projects', kind: 'tab', target: 'projects' },
+    ],
+    followUps: suggestions ?? KNOWLEDGE.meta.starterQuestions.slice(0, 3),
+    handoffQuery: query,
+  };
+}
+
+/**
+ * High-precision guard for specific facts NOT documented in the portfolio
+ * so the assistant never dumps a generic project overview instead of being honest.
+ */
+function handleUnlistedFacts(rawQuery: string): AssistantResponse | null {
+  const q = rawQuery.toLowerCase();
+
+  if (/\b(phone|mobile|whatsapp|cell|number|call|home address|street address)\b/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      `No phone number or street address is listed publicly. You can reach Zuraif directly at **\`${PROFILE.email}\`** or via the **Message Zuraif** form.`,
+      ['How can I contact Zuraif?', 'Where is Zuraif located?']
+    );
+  }
+  if (/\b(salary|ctc|compensation|stipend|hourly|rate|expected pay|package)\b/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      'Salary and compensation expectations are not listed in the portfolio. Send a quick message under **Embedded / Control Role** to discuss directly.',
+      ['Is Zuraif open to roles or research collaboration?', 'How can I contact Zuraif?']
+    );
+  }
+  if (/\b(cost|price|pricing|bom cost|how much (does|did|is|was)|budget|rupees|inr|usd|\$)\b/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      'Exact BOM / build cost is not documented in the portfolio. You can send Zuraif a direct message with this question if you need cost details.',
+      ['Tell me about LastLink Shield v5.0 PCB', 'Where can I see Zuraif\'s code or live demos?']
+    );
+  }
+  if (/\b(range|distance|how far|kilomet|km|meters|miles|coverage)\b/.test(q) && /lastlink|lora|radio|mesh|node/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      'No verified field-test **RF range (km/m)** figure is published in the portfolio — it only documents the **433 MHz SX1278 / Ra-02** link, 44-byte frame, and multi-hop relay protocol. Message Zuraif directly if you need test-range details.',
+      ['How does LastLink\'s 44-byte binary packet work?', 'How does LastLink handle Light Sleep and DIO0 wake?']
+    );
+  }
+  if (/\b(age|birthday|dob|born|old is|married|cgpa cutoff)\b/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      'Personal details like age or date of birth are not listed in this portfolio. Ask about Zuraif\'s education, projects, internships, or stack instead.',
+      ['Who is Zuraif Ahmed?', 'What is Zuraif\'s education and GPA?']
+    );
+  }
+  if (/\b(publication|paper|ieee|journal|conference|patent|published)\b/.test(q)) {
+    return fallbackResponse(
+      rawQuery,
+      'No peer-reviewed journal/conference papers or patents are listed in the portfolio. His research work is documented via the **MIT Manipal Reactor Observer** case study and **PCG Heart Sound ML** B.E. final-year project.',
+      ['What did Zuraif build at MIT Manipal?', 'Tell me about PCG Heart Sound ML']
+    );
+  }
+  return null;
+}
+
+/**
+ * Direct-answer layer for common factual questions — gives the exact answer
+ * in the very first bold sentence instead of forcing visitors to scan a full card.
+ */
+function handleDirectFacts(rawQuery: string): AssistantResponse | null {
+  const q = normalize(rawQuery);
+
+  // Location / where from
+  if (/(where (is|are|does)|from\b|based in|location|city|country|which city)/.test(q) && !/(code|demo|download|resume|repo|github|pcb|file)/.test(q)) {
+    return {
+      answer: `Zuraif is based in **${PROFILE.location}** and studies at **VTU — Belagavi, Karnataka, India**.`,
+      sourceLabel: 'DIRECT · PROFILE',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Message Zuraif', kind: 'message', target: 'General Message' },
+        { label: 'Open Resume PDF', kind: 'url', target: 'resume.pdf' },
+      ],
+      followUps: ['What is Zuraif\'s education and GPA?', 'How can I contact Zuraif?'],
+    };
+  }
+
+  // GPA / CGPA / grades
+  if (/\b(gpa|cgpa|grade|grades|percentage|score|marks|standing)\b/.test(q) && !/(heart|pcg|ecg|model|f1|acc|test|stratified)/.test(q)) {
+    return {
+      answer: `**${PROFILE.gpa}** (**${PROFILE.honors}**) in **${PROFILE.degree}** at **${PROFILE.university}**.`,
+      sourceLabel: 'DIRECT · EDUCATION',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open Stack & Education', kind: 'tab', target: 'stack' },
+        { label: 'Open Resume PDF', kind: 'url', target: 'resume.pdf' },
+      ],
+      followUps: ['When does Zuraif graduate?', 'What coursework has Zuraif completed?'],
+    };
+  }
+
+  // Graduation / college / university
+  if (/(when (does|will|is).*(grad|finish|complete)|graduation|what college|which college|what university|which university|where (did|does).*study)/.test(q)) {
+    return {
+      answer: `Zuraif graduates in **June 2026** (**${PROFILE.gradWindow}**) with a **${PROFILE.degree}** from **${PROFILE.university}** (GPA **${PROFILE.gpa}**).`,
+      sourceLabel: 'DIRECT · EDUCATION',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open Stack & Education', kind: 'tab', target: 'stack' },
+        { label: 'Open Resume PDF', kind: 'url', target: 'resume.pdf' },
+      ],
+      followUps: ['What did Zuraif build at MIT Manipal?', 'What coursework has Zuraif completed?'],
+    };
+  }
+
+  // Email address directly
+  if (/\b(email|e-mail|mail id|gmail|reach him|contact info|email address)\b/.test(q)) {
+    return {
+      answer: `**Email:** \`${PROFILE.email}\`\n\nAlso available via **GitHub** (` + '`github.com/zuraif`' + `), **LinkedIn** (` + '`linkedin.com/in/ahmed-zuraif`' + `), or the built-in **Message Zuraif** form.`,
+      sourceLabel: 'DIRECT · CONTACT',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open Message Form', kind: 'message', target: 'General Message' },
+        { label: 'Open Resume PDF', kind: 'url', target: 'resume.pdf' },
+      ],
+      followUps: ['Where is Zuraif located?', 'Is Zuraif open to roles or research collaboration?'],
+    };
+  }
+
+  // Resume / CV
+  if (/\b(resume|cv)\b/.test(q)) {
+    return {
+      answer: 'You can open or download Zuraif\'s latest resume PDF directly at **`resume.pdf`** using the button below.',
+      sourceLabel: 'DIRECT · RESUME',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Download Resume (PDF)', kind: 'url', target: 'resume.pdf' },
+        { label: 'Message Zuraif', kind: 'message', target: 'Embedded / Control Role' },
+      ],
+      followUps: ['What are Zuraif\'s flagship engineering projects?', 'What is Zuraif\'s GPA and university?'],
+    };
+  }
+
+  // MIT Manipal internship duration / dates
+  if (/(how long|duration|when was|dates|months).*(mit|manipal|intern)/.test(q) || /(mit|manipal).*(how long|duration|months|when)/.test(q)) {
+    return {
+      answer: '**8 months** on-site (**Jan 2026 – Aug 2026**) at **Manipal Institute of Technology (MIT), Manipal** — validating a 4-channel real-time chemical reactor observer (`Tr`, `Tj`, `Ca`, `Cb`).',
+      sourceLabel: 'DIRECT · MIT MANIPAL',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open MIT Reactor Case Study', kind: 'project', target: 'mit-reactor-observer' }],
+      followUps: ['What states does the MIT reactor observer monitor?', 'Why use a disturbance-decoupled residual instead of threshold alarms?'],
+      activeProjectSlug: 'mit-reactor-observer',
+    };
+  }
+
+  // Awards / wins / achievements
+  if (/(win|won|award|achievement|recognition|honor|competition|rank|selected|accomplish)/.test(q)) {
+    return {
+      answer: [
+        'Key competitive recognitions & honors:',
+        '- **DRDO LRDE:** Ranked **Top 80 nationwide** for a national paid research internship selection',
+        '- **Smart Waste IoT (2025):** **Inter-College Competition Finalist**',
+        '- **IIT Bombay e-Yantra (2023–2024):** National robotics track participant (Gazebo-verified autonomous navigation)',
+        '- **Academics:** **9.00 / 10** GPA (**First Class with Distinction**) & **ECE Department Forum Head** (300+ student teams)',
+      ].join('\n'),
+      sourceLabel: 'DIRECT · RECOGNITION',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open Smart Waste IoT', kind: 'project', target: 'smart-waste-iot' },
+        { label: 'Open e-Yantra', kind: 'project', target: 'eyantra-robotics' },
+      ],
+      followUps: ['Tell me about the DRDO LRDE selection', 'What did Zuraif build at MIT Manipal?'],
+    };
+  }
+
+  // DRDO LRDE directly
+  if (/\b(drdo|lrde)\b/.test(q)) {
+    return {
+      answer: 'Zuraif earned a **national paid research internship selection** at **DRDO — Electronics & Radar Development Establishment (LRDE)**, ranking in the **Top 80 candidates nationwide** across multi-stage technical screening.\n\n*Note:* Specific internal DRDO deliverables are not listed in the portfolio.',
+      sourceLabel: 'DIRECT · DRDO LRDE',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open Resume PDF', kind: 'url', target: 'resume.pdf' }],
+      followUps: ['What did Zuraif build at MIT Manipal?', 'What are Zuraif\'s flagship engineering projects?'],
+    };
+  }
+
+  // LastLink battery / charger / power / sleep current
+  if (/(battery|lipo|charger|charging|tp4056|103450|sleep current|light sleep|power draw|idle current)/.test(q)) {
+    return {
+      answer: 'LastLink uses a rear **103450 LiPo battery** with a **TP4056 USB-C LiPo charger**, and enters **~0.8 mA Light Sleep** waking autonomously on **`DIO0` interrupts** from the `SX1278` / `Ra-02` radio.',
+      sourceLabel: 'DIRECT · LASTLINK POWER',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open LastLink Case Study', kind: 'project', target: 'lastlink-lora-mesh' }],
+      followUps: ['What microcontroller is in LastLink?', 'How does LastLink\'s 44-byte binary packet work?'],
+      activeProjectSlug: 'lastlink-lora-mesh',
+    };
+  }
+
+  // LastLink microcontroller / MCU / hardware components
+  if (/(microcontroller|mcu|chip|processor|brain|board|transceiver|radio|gnss|gps|oled)/.test(q) && /(lastlink|lora|shield|mesh|it|this)/.test(q)) {
+    return {
+      answer: 'LastLink runs on an **ESP32-DevKitC-38P** (`Arduino-ESP32 Core 3.x`) paired with:\n- **Radio:** `Ra-02` (**SX1278**) 433 MHz LoRa transceiver\n- **GNSS:** `u-blox NEO-6M` + `25 × 25 mm` ceramic GPS patch\n- **Display & UI:** `0.96"` I2C OLED (`128×64`) + 3 tactile buttons (SOS, Select, Next)\n- **Power:** `103450` LiPo + `TP4056` USB-C charger (all socketed THT)',
+      sourceLabel: 'DIRECT · LASTLINK HARDWARE',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open LastLink Case Study', kind: 'project', target: 'lastlink-lora-mesh' },
+        { label: 'Filter ESP32 Stack', kind: 'stack', target: 'esp32' },
+      ],
+      followUps: ['What size is the LastLink PCB?', 'What battery does LastLink use?'],
+      activeProjectSlug: 'lastlink-lora-mesh',
+    };
+  }
+
+  // LastLink packet / frame size
+  if (/(packet size|frame size|how many bytes|payload size|binary packet|binary frame|lorapacket|fnv)/.test(q)) {
+    return {
+      answer: '**44 bytes** fixed packed binary **`LoRaPacket`** — includes fixed-point GPS (**1.1 cm precision**) and a **keyed FNV-1a MAC**.\n\nUses controlled flooding with a **`32-entry` ring buffer** duplicate guard and **`60–240 ms` randomized relay backoff**.',
+      sourceLabel: 'DIRECT · LASTLINK PROTOCOL',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open LastLink Case Study', kind: 'project', target: 'lastlink-lora-mesh' },
+        { label: 'Launch Digital Twin', kind: 'url', target: 'assets/lastlink/lastlink-twin.html' },
+      ],
+      followUps: ['How does LastLink save power?', 'What size is the LastLink PCB?'],
+      activeProjectSlug: 'lastlink-lora-mesh',
+    };
+  }
+
+  // PCB size / dimensions / layers
+  if (/(pcb|board|shield).*(size|dimension|mm|width|height|layer|big|thick)|(size|dimension).*(pcb|board|shield)/.test(q)) {
+    return {
+      answer: '**`65.0 × 118.0 mm (R5)`**, **2-layer FR-4** board designed in **KiCad 8** (Shield v5.0) with 100% through-hole sockets and a milled **`NOTCH_GPS`** coax routing notch.\n\nThe parametric CadQuery enclosure adds **`2.0 mm` walls**, **`0.40 mm` PCB clearance**, **`4 × M2.5`** inserts, and a **`3 mm`** laser-cut acrylic lid.',
+      sourceLabel: 'DIRECT · LASTLINK PCB',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open LastLink Case Study', kind: 'project', target: 'lastlink-lora-mesh' },
+        { label: 'Filter KiCad Stack', kind: 'stack', target: 'kicad' },
+      ],
+      followUps: ['What microcontroller is in LastLink?', 'Which other projects use KiCad or CAD?'],
+      activeProjectSlug: 'lastlink-lora-mesh',
+    };
+  }
+
+  // PCG ML clinical approval / caveat
+  if (/(clinical|approved|fda|hospital|diagnos|medical device|real patient)/.test(q) && /(heart|pcg|ecg|cardiac|model|classifier|ml)/.test(q)) {
+    return {
+      answer: '**No — academic prototype only, not clinically validated.**\n\nIt was evaluated on a single **1,000-clip** benchmark dataset without external hospital validation and is **not** intended for clinical diagnosis.',
+      sourceLabel: 'DIRECT · PCG ML CAVEAT',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open PCG ML Case Study', kind: 'project', target: 'ecg-cardiac-ml' }],
+      followUps: ['What accuracy did the heart model get?', 'What is the next roadmap step for PCG ML?'],
+      activeProjectSlug: 'ecg-cardiac-ml',
+    };
+  }
+
+  // PCG ML parameters / model size
+  if (/(how many param|parameters|model size|how big is the model|how large|kb|weights)/.test(q)) {
+    return {
+      answer: '**18,693 trainable parameters** (~**252 KB** exported Keras model) — a 3-layer DNN trained on **78-D MFCC + Δ + ΔΔ** features that runs inference live in the browser.',
+      sourceLabel: 'DIRECT · PCG ML MODEL',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open PCG ML Case Study', kind: 'project', target: 'ecg-cardiac-ml' },
+        { label: 'View GitHub Repo', kind: 'url', target: 'https://github.com/zuraif/ECG_MFCC_Classification' },
+      ],
+      followUps: ['What accuracy did the heart model get?', 'Why 92.50% instead of 95.5%?'],
+      activeProjectSlug: 'ecg-cardiac-ml',
+    };
+  }
+
+  // PCG ML accuracy / score
+  if (/(accuracy|f1|loss|score|92\.5|95\.5|94\.75)/.test(q) && /(heart|pcg|ecg|cardiac|model|classif|ml|mfcc)/.test(q)) {
+    return {
+      answer: '**92.50% verified stratified test accuracy** (`185 / 200`, `40` clips/class, test loss **`0.2311`**, macro avg F1 **`92.5%`**).\n\n*Why not 94.75%–95.5%?* Those were earlier **non-stratified** report runs; re-testing on a balanced 80/20 stratified holdout removed class-balance skew.\n\nPer-class F1: **N** `98.7%` · **MR** `93.7%` · **MS** `92.7%` · **MVP** `90.0%` · **AS** `87.5%`.',
+      sourceLabel: 'DIRECT · PCG ML METRICS',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open PCG ML Case Study', kind: 'project', target: 'ecg-cardiac-ml' }],
+      followUps: ['How many parameters does the model have?', 'Is the heart model clinically validated?'],
+      activeProjectSlug: 'ecg-cardiac-ml',
+    };
+  }
+
+  // PCG ML supervisor / team / college
+  if (/(supervisor|advisor|guide|professor|prof|teammate|team member|who worked on|final year project)/.test(q)) {
+    return {
+      answer: 'Zuraif\'s B.E. Final-Year Project (*PCG Heart Sound Classification*) at **AITM, Bhatkal** was supervised by **Prof. Shrishail Bhat**, built with teammates **Ahmed Nujaih, Hussain, and Syed Mohammed Afzan** (Feb 2025 – Jan 2026).',
+      sourceLabel: 'DIRECT · PCG ML TEAM',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open PCG ML Case Study', kind: 'project', target: 'ecg-cardiac-ml' }],
+      followUps: ['What accuracy did the heart model get?', 'How does the 78-D MFCC pipeline work?'],
+      activeProjectSlug: 'ecg-cardiac-ml',
+    };
+  }
+
+  // MIT reactor monitored states
+  if (/(what states|which states|how many channels|channels|variables|signals).*(reactor|observer|mit|monitor)/.test(q) || /\b(tr|tj|ca|cb)\b/.test(q)) {
+    return {
+      answer: '**4 real-time channels:** **`Tr`**, **`Tj`** (temperatures) and **`Ca`**, **`Cb`** (concentrations) — mapped from live lab sensors via **digital DAQ** into a disturbance-decoupled functional observer.',
+      sourceLabel: 'DIRECT · MIT REACTOR',
+      confidence: 'high',
+      engine: 'local',
+      actions: [{ label: 'Open MIT Reactor Case Study', kind: 'project', target: 'mit-reactor-observer' }],
+      followUps: ['How long was the MIT Manipal internship?', 'Why use a disturbance-decoupled residual instead of threshold alarms?'],
+      activeProjectSlug: 'mit-reactor-observer',
+    };
+  }
+
+  // View 3D PCB / hardware showcase directly
+  if (/(see|view|show|open|inspect|3d).*(pcb|board|enclosure|cad|model)/.test(q) && !/(heart|pcg|ecg|ml|dnn|keras)/.test(q)) {
+    return {
+      answer: 'Open **LastLink LoRa Mesh** and switch to **`02 / 3D PCB & ENCLOSURE`** for the interactive Three.js Shield v5.0 inspector (`65.0 × 118.0 mm`, 2-layer KiCad 8 board, toggleable modules & CadQuery enclosure).',
+      sourceLabel: 'DIRECT · 3D PCB VIEWER',
+      confidence: 'high',
+      engine: 'local',
+      actions: [
+        { label: 'Open LastLink Case Study', kind: 'project', target: 'lastlink-lora-mesh' },
+        { label: 'Launch Digital Twin', kind: 'url', target: 'assets/lastlink/lastlink-twin.html' },
+      ],
+      followUps: ['What size is the LastLink PCB?', 'What microcontroller is in LastLink?'],
+      activeProjectSlug: 'lastlink-lora-mesh',
+    };
+  }
+
+  // Does he know <skill/language>?
+  const knowsMatch = q.match(/^(?:does (?:he|zuraif)|do you|have you|has (?:he|zuraif)|can (?:he|zuraif))\b.*?\b(?:know|use|work with|experience in|experience with)\s+(.+)$/);
+  if (knowsMatch) {
+    const subject = knowsMatch[1].trim();
+    const matched = ALL_TOKENS.filter((t) => {
+      const lbl = normalize(t.label);
+      const abbr = normalize(t.abbr);
+      return (
+        subject.includes(lbl) ||
+        lbl.split(/[\s/(),-]+/).some((p) => p.length >= 2 && new RegExp(`\\b${p.replace(/[.+]/g, '\\$&')}\\b`).test(subject)) ||
+        (abbr.length >= 2 && new RegExp(`\\b${abbr.replace(/[.+]/g, '\\$&')}\\b`).test(subject))
+      );
+    });
+    if (matched.length > 0) {
+      const slugSet = new Set<string>();
+      matched.forEach((t) => t.projectSlugs.forEach((s) => slugSet.add(s)));
+      const projs = PROJECTS.filter((p) => slugSet.has(p.slug));
+      return {
+        answer: `**Yes** — listed under Zuraif's stack (${matched.map((t) => `**${t.label}**`).join(', ')}) and used in:\n\n${projs.map((p) => `- **${p.shortTitle}** (${p.dateLabel}) — ${p.headlineMetric}`).join('\n')}`,
+        sourceLabel: 'DIRECT · STACK CHECK',
+        confidence: 'high',
+        engine: 'local',
+        actions: [
+          ...matched.slice(0, 2).map((t) => ({ label: `Filter: ${t.label}`, kind: 'stack' as const, target: t.id })),
+          ...projs.slice(0, 2).map((p) => ({ label: `Open ${p.shortTitle}`, kind: 'project' as const, target: p.slug })),
+        ],
+        followUps: projs.slice(0, 2).map((p) => `Tell me about ${p.shortTitle}`),
+        activeProjectSlug: projs[0]?.slug,
+      };
+    }
+    return fallbackResponse(
+      rawQuery,
+      `**Not listed** — **\`${subject}\`** is not explicitly shown in Zuraif's portfolio stack or project docs. Check the Stack tab for all ${ALL_TOKENS.length} documented tools, or ask Zuraif directly.`,
+      ['What is Zuraif\'s technical stack?', 'Which projects use MATLAB, Python, or C++?']
+    );
+  }
+
+  return null;
 }
 
 function handleComparison(rawQuery: string): AssistantResponse | null {
@@ -418,7 +845,6 @@ function handleSkillQuery(rawQuery: string): AssistantResponse | null {
   const q = normalize(rawQuery);
   const asksProjectsForSkill =
     /(which|what|any|show|list).*(project|build|system|work).*(use|with|in|for|using)/i.test(q) ||
-    /(have you|does zuraif|do you).*(use|know|experience|build|worked)/i.test(q) ||
     /(stack|skills|tools|tech stack)/i.test(q);
 
   if (!asksProjectsForSkill) return null;
@@ -446,8 +872,8 @@ function handleSkillQuery(rawQuery: string): AssistantResponse | null {
         engine: 'local',
         actions: [{ label: 'Open Stack & Education', kind: 'tab', target: 'stack' }],
         followUps: [
-          'Which projects use ESP32, MATLAB, or KiCad?',
-          'Are you a good fit for embedded firmware roles?',
+          'Which projects demonstrate PCB design, CAD, and embedded C/C++?',
+          'How does Zuraif fit an Embedded Firmware or Control Systems role?',
         ],
       };
     }
@@ -488,12 +914,13 @@ function handleSkillQuery(rawQuery: string): AssistantResponse | null {
 function handleRoleFit(rawQuery: string): AssistantResponse | null {
   const q = normalize(rawQuery);
   const isFitIntent =
-    /(good fit|fit for|role|hire|hiring|job|jd|position|recruit|intern|match|suitable|qualif)/i.test(q) ||
-    rawQuery.trim().split(/\s+/).length >= 18;
+    /\b(good fit|fit for|fit an?|strongest fit|hiring|job description|\bjd\b|suitable for|qualified for|recruit)\b/i.test(q) ||
+    rawQuery.trim().split(/\s+/).length >= 20;
 
   if (!isFitIntent) return null;
 
-  const qTokens = new Set(tokenize(q, true));
+  const { core, expanded } = extractTokens(q);
+  const qTokens = new Set([...core, ...expanded]);
   const ranked = (KNOWLEDGE.roleFits ?? [])
     .map((rf) => {
       const hits = rf.keywords.filter((kw) => q.includes(kw.toLowerCase()) || qTokens.has(stem(kw.toLowerCase())));
@@ -545,8 +972,8 @@ function handleRoleFit(rawQuery: string): AssistantResponse | null {
       { label: 'Message Zuraif', kind: 'message', target: 'Embedded / Control Role' },
     ],
     followUps: [
-      'What is the DRDO LRDE selection?',
-      'Download resume / contact details',
+      'Tell me about the DRDO LRDE selection',
+      'How can I contact Zuraif?',
     ],
     activeProjectSlug: matchedProjects[0]?.slug,
   };
@@ -572,7 +999,7 @@ function handleGreeting(rawQuery: string): AssistantResponse | null {
 
 function handleProjectList(rawQuery: string): AssistantResponse | null {
   const clean = normalize(rawQuery);
-  if (/(all projects|list projects|what projects|show projects|flagship|pinned|what have you built)/i.test(clean)) {
+  if (/(all projects|list projects|what projects|show projects|what have you built|every project)/i.test(clean)) {
     const items = PROJECTS.map(
       (p) => `- **${p.shortTitle}** (${p.dateLabel}) — ${p.headlineMetric}`
     ).join('\n');
@@ -631,8 +1058,9 @@ function findExactCuratedHit(rawQuery: string): AssistantResponse | null {
 }
 
 /**
- * Answers a visitor query synchronously using curated `knowledge.json` entries,
- * live `portfolio.ts` + `project.md` data, intent routers, and multi-turn state.
+ * Answers a visitor query synchronously using direct-fact extractors, honest
+ * unlisted-fact guards, curated `knowledge.json`, live `portfolio.ts` + `project.md`,
+ * intent routers, and multi-turn state.
  */
 export function answerLocally(query: string, lastProjectSlug?: string): AssistantResponse {
   const trimmed = query.trim();
@@ -647,11 +1075,13 @@ export function answerLocally(query: string, lastProjectSlug?: string): Assistan
     };
   }
 
-  // Ordered specialist intent handlers (curated exact/near-exact hits beat generic lists)
+  // Ordered specialist pipeline: honest guards & direct facts first!
   const directHit =
     handleGreeting(trimmed) ??
+    handleUnlistedFacts(trimmed) ??
     handleComparison(trimmed) ??
     handleProjectFollowUp(trimmed, lastProjectSlug) ??
+    handleDirectFacts(trimmed) ??
     findExactCuratedHit(trimmed) ??
     handleRoleFit(trimmed) ??
     handleSkillQuery(trimmed) ??
@@ -661,37 +1091,26 @@ export function answerLocally(query: string, lastProjectSlug?: string): Assistan
 
   // Weighted hybrid retrieval across curated FAQ + projects + experience
   const rawQuery = normalize(trimmed);
-  const queryTokens = tokenize(trimmed, true);
+  const { core, expanded } = extractTokens(trimmed);
 
   const ranked = CORPUS.map((chunk) => ({
     chunk,
-    score: scoreChunk(chunk, queryTokens, rawQuery),
+    score: scoreChunk(chunk, core, expanded, rawQuery),
   }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score);
 
   const top = ranked[0];
-  if (!top || top.score < 3.6) {
+  if (!top || top.score < 4.5) {
     const suggestions = ranked
       .slice(0, 3)
-      .map((r) => r.chunk.title)
-      .map((t) => `Tell me about ${t}`);
+      .map((r) => `Tell me about ${r.chunk.title.split('—')[0].trim()}`);
 
-    return {
-      answer: KNOWLEDGE.meta.fallbackMessage,
-      sourceLabel: 'UNANSWERED · HANDOFF',
-      confidence: 'fallback',
-      engine: 'local',
-      actions: [
-        { label: 'Send Question to Zuraif', kind: 'message', target: trimmed },
-        { label: 'Browse All Projects', kind: 'tab', target: 'projects' },
-      ],
-      followUps:
-        suggestions.length > 0
-          ? suggestions
-          : KNOWLEDGE.meta.starterQuestions.slice(0, 3),
-      handoffQuery: trimmed,
-    };
+    return fallbackResponse(
+      trimmed,
+      undefined,
+      suggestions.length > 0 ? suggestions : KNOWLEDGE.meta.starterQuestions.slice(0, 3)
+    );
   }
 
   // Direct project decision / stack refinement if top match is a project
@@ -709,9 +1128,9 @@ export function answerLocally(query: string, lastProjectSlug?: string): Assistan
   ).slice(0, 3);
 
   return {
-    answer: top.chunk.text,
+    answer: top.chunk.isGenericProject ? prependDirectLead(top.chunk.text, core) : top.chunk.text,
     sourceLabel: top.chunk.sourceLabel,
-    confidence: top.score >= 7.5 ? 'high' : 'medium',
+    confidence: top.score >= 8.5 ? 'high' : 'medium',
     engine: 'local',
     actions: top.chunk.actions,
     followUps,

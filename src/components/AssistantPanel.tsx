@@ -204,12 +204,15 @@ export function AssistantPanel({
         type="button"
         onClick={onOpen}
         aria-label="Open portfolio assistant (Ctrl+/ or Cmd+/)"
-        className="fixed bottom-5 right-4 sm:right-6 z-40 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border border-ink bg-[rgb(var(--ink))] text-[rgb(var(--paper))] shadow-[var(--shadow-md)] hover:opacity-92 transition-opacity cursor-pointer"
+        className="group fixed bottom-5 right-4 sm:right-6 z-40 inline-flex items-center gap-2.5 h-10 pl-2 pr-3 sm:pr-2 rounded-xl border border-g200 hover:border-ink bg-[rgb(var(--surface))]/92 backdrop-blur-md text-[rgb(var(--ink))] shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
       >
-        <span className="w-2 h-2 rounded-full bg-[var(--hud-ok)] node-pulse shrink-0" />
-        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-        <span className="micro-label font-semibold">ASK</span>
-        <kbd className="hidden sm:inline-block rounded text-[10px] font-mono px-1.5 py-0.5 bg-[rgb(var(--paper))]/15 text-[rgb(var(--paper))]/85">
+        <span className="w-6 h-6 rounded-lg bg-[rgb(var(--ink))] text-[rgb(var(--paper))] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+          <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.9} />
+        </span>
+        <span className="text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap">
+          Ask portfolio
+        </span>
+        <kbd className="hidden sm:inline-flex items-center justify-center h-5 px-1.5 rounded-md border border-g200 bg-[rgb(var(--g50))] font-mono text-[10px] font-medium text-[rgb(var(--g700))] shrink-0">
           ⌘/
         </kbd>
       </button>
@@ -230,19 +233,23 @@ export function AssistantPanel({
       >
         {/* Drawer Header */}
         <div className="px-4 py-3 border-b border-ink bg-[rgb(var(--paper))] flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--hud-ok)] shrink-0" />
-              <h2 className="text-[14px] font-semibold tracking-[-0.01em] truncate">
-                {meta.name}
-              </h2>
-              <span className="px-1.5 py-0.5 border border-g200 bg-[rgb(var(--surface))] font-mono text-[9px] uppercase tracking-[0.08em] text-[rgb(var(--g700))] shrink-0">
-                {remoteEnabled ? 'HYBRID AI' : 'LOCAL · 0 API'}
-              </span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-7 h-7 rounded-lg bg-[rgb(var(--ink))] text-[rgb(var(--paper))] flex items-center justify-center shrink-0">
+              <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.9} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[14px] font-semibold tracking-[-0.01em] truncate">
+                  {meta.name}
+                </h2>
+                <span className="px-1.5 py-0.5 border border-g200 bg-[rgb(var(--surface))] font-mono text-[9px] uppercase tracking-[0.08em] text-[rgb(var(--g700))] shrink-0">
+                  {remoteEnabled ? 'HYBRID AI' : 'LOCAL · 0 API'}
+                </span>
+              </div>
+              <p className="mt-0.5 font-mono text-[10px] text-[rgb(var(--g500))] truncate">
+                {meta.projectCount} projects · {meta.curatedCount} curated FAQs · {meta.roleFitCount} role profiles
+              </p>
             </div>
-            <p className="mt-0.5 font-mono text-[10px] text-[rgb(var(--g500))] truncate">
-              {meta.projectCount} projects · {meta.curatedCount} curated FAQs · {meta.roleFitCount} role profiles
-            </p>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
