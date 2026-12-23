@@ -26,7 +26,7 @@ export async function askPortfolioAssistant(
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 12000);
-    const contextChunks = retrieveContextChunks(question, 4);
+    const contextChunks = retrieveContextChunks(question, 6);
 
     const res = await fetch(REMOTE_API_URL, {
       method: 'POST',
@@ -49,15 +49,23 @@ export async function askPortfolioAssistant(
       throw new Error('Malformed proxy response');
     }
 
+    const isFallback = data.confidence === 'fallback';
+    const fallbackActions = isFallback
+      ? [
+          { label: 'Send Question to Zuraif', kind: 'message' as const, target: question },
+          { label: 'Browse All Projects', kind: 'tab' as const, target: 'projects' },
+        ]
+      : local.actions;
+
     return {
       answer: data.answer,
-      sourceLabel: data.sourceLabel || 'LIVE AI · GROUNDED',
+      sourceLabel: data.sourceLabel || (isFallback ? 'NOT IN PORTFOLIO · HANDOFF' : 'AI · GROUNDED'),
       confidence: data.confidence || 'high',
       engine: 'remote',
-      actions: Array.isArray(data.actions) && data.actions.length > 0 ? data.actions : local.actions,
+      actions: Array.isArray(data.actions) && data.actions.length > 0 ? data.actions : fallbackActions,
       followUps: Array.isArray(data.followUps) && data.followUps.length > 0 ? data.followUps : local.followUps,
       activeProjectSlug: data.activeProjectSlug ?? local.activeProjectSlug,
-      handoffQuery: data.handoffQuery,
+      handoffQuery: data.handoffQuery ?? (isFallback ? question : undefined),
     };
   } catch {
     // Never leave the visitor stuck — transparently fall back to local retrieval engine

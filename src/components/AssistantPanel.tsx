@@ -243,7 +243,7 @@ export function AssistantPanel({
                   {meta.name}
                 </h2>
                 <span className="px-1.5 py-0.5 border border-g200 bg-[rgb(var(--surface))] font-mono text-[9px] uppercase tracking-[0.08em] text-[rgb(var(--g700))] shrink-0">
-                  {remoteEnabled ? 'HYBRID AI' : 'LOCAL · 0 API'}
+                  {remoteEnabled ? 'AI · GROUNDED' : 'LOCAL · 0 API'}
                 </span>
               </div>
               <p className="mt-0.5 font-mono text-[10px] text-[rgb(var(--g500))] truncate">
@@ -411,7 +411,7 @@ export function AssistantPanel({
 
           {busy && (
             <div className="px-3.5 py-2.5 rounded-xl border border-g200 bg-[rgb(var(--surface))] font-mono text-[11px] text-[rgb(var(--g500))]">
-              Searching portfolio index...
+              {remoteEnabled ? 'Thinking...' : 'Searching portfolio index...'}
             </div>
           )}
         </div>
