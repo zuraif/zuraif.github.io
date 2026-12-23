@@ -21,7 +21,8 @@ const DEFAULT_ORIGINS = [
   'http://localhost:4173',
 ];
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash'];
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQ = 20;
 
@@ -243,30 +244,54 @@ export default {
       { role: 'user', parts: [{ text: groundedUserPrompt }] },
     ];
 
-    const model = env.GEMINI_MODEL || DEFAULT_MODEL;
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    const primaryModel = (env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+    const candidateModels = Array.from(new Set([primaryModel, ...FALLBACK_MODELS]));
+    const requestPayload = JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: SYSTEM_INSTRUCTION }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 600,
+        responseMimeType: 'application/json',
+      },
+    });
 
     try {
-      const apiRes = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: SYSTEM_INSTRUCTION }],
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 600,
-            responseMimeType: 'application/json',
-          },
-        }),
-      });
+      let apiRes = null;
+      let usedModel = primaryModel;
+      let lastErrText = '';
 
-      if (!apiRes.ok) {
-        const errText = await apiRes.text().catch(() => '');
-        console.error('Gemini API error:', apiRes.status, errText.slice(0, 300));
-        return jsonResponse({ error: 'Upstream AI request failed' }, 502, cors);
+      for (const model of candidateModels) {
+        usedModel = model;
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        apiRes = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': env.GEMINI_API_KEY,
+          },
+          body: requestPayload,
+        });
+
+        if (apiRes.ok) break;
+        lastErrText = await apiRes.text().catch(() => '');
+        console.error('Gemini API error:', model, apiRes.status, lastErrText.slice(0, 300));
+        // Retry on retired/unavailable model (404), rate limit (429), or transient overload (500/503)
+        if (![404, 429, 500, 503].includes(apiRes.status)) break;
+      }
+
+      if (!apiRes || !apiRes.ok) {
+        return jsonResponse(
+          {
+            error: 'Upstream AI request failed',
+            model: usedModel,
+            upstreamStatus: apiRes ? apiRes.status : 0,
+          },
+          502,
+          cors
+        );
       }
 
       const apiData = await apiRes.json();
@@ -280,6 +305,7 @@ export default {
           confidence: parsed.confident ? 'high' : 'fallback',
           followUps: parsed.followUps,
           handoffQuery: parsed.confident ? undefined : question,
+          model: usedModel,
         },
         200,
         cors

@@ -19,7 +19,7 @@ If the Worker is unset, offline, or rate-limited, the site **automatically falls
      - Type: **Secret**
      - Name: `GEMINI_API_KEY`
      - Value: *(paste your Gemini key)*
-   - *(Optional)* Add plain **Text** variable `GEMINI_MODEL` (default is `gemini-2.5-flash`) or `ALLOWED_ORIGINS` if you use a custom domain.
+   - *(Optional)* Add plain **Text** variable `GEMINI_MODEL` (default is `gemini-3.5-flash-lite`) or `ALLOWED_ORIGINS` if you use a custom domain.
 4. **Verify health**
    - Open your Worker URL (`https://zuraif-portfolio-assistant.<your-subdomain>.workers.dev/`) in a browser — you should see `{"ok":true,"service":"zuraif-portfolio-assistant",...}`.
 5. **Connect it to GitHub Pages**
